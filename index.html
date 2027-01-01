@@ -864,7 +864,9 @@ function portrait() {
   show();
 }
 const greet = () => { const by = $('from').value.trim(), line = t => { const el = document.createElement('span'); el.textContent = t; return el; }; $('phrase').replaceChildren(line('Тебе письмо.'), ...(by ? [line(`От кого: ${by}`)] : []), 'Нажми, чтобы открыть'); };
-function play() { tweens.clear(); greet(); go('letter'); envelope(); points.rotation.y = Math.PI - .5; idle = performance.now(); }
+function play() { tweens.clear(); greet(); go('letter'); envelope(); idle = performance.now(); sway(idle); now(); }
+const sway = t => { const s = (t - idle) / 1000; points.rotation.y = Math.PI - .5 + s * .55; points.position.y = .06 * Math.sin(s * 1.3); dirty = true; };
+const now = () => { dirty = false; draw(style()); }; // сразу после снимка цветка: он рисуется на том же холсте, что стоит на экране, и без этого мелькал на весь экран
 const swing = t => { const c = .55, u = 2 * t; return t < .5 ? u * u * ((c + 1) * u - c) / 2 : ((u - 2) ** 2 * ((c + 1) * (u - 2) + c) + 2) / 2; }; // замах, оборот, лёгкий перелёт
 const settle = t => 1 + 2 * (t - 1) ** 3 + (t - 1) ** 2;
 async function unseal() {
@@ -945,7 +947,7 @@ async function thumbs() { // по одному за кадр: все десят�
   for (let i = 0; i < PLANTS.length; i++) {
     if (!PLANTS[i].c || shots.has(t + ' ' + i)) continue;
     while (state !== 'build' || move) { await new Promise(ok => setTimeout(ok, 100)); if (my !== batch) return; } // снимок не должен попасть в чужую сцену
-    shots.set(t + ' ' + i, `url(${snap(i, t).toDataURL()})`); if (shot) frame(shot.y1, distOf(shot)); put(i);
+    shots.set(t + ' ' + i, `url(${snap(i, t).toDataURL()})`); if (shot) frame(shot.y1, distOf(shot)); now(); put(i);
     await new Promise(ok => setTimeout(ok)); if (my !== batch) return;
   }
 }
@@ -1068,7 +1070,8 @@ if (MAKER) {
     await Promise.all(PLANTS.slice(1, 4).map(fill)); for (const pl of PLANTS) if (!pl.c) await fill(pl);
   })();
 } else { wear(got); play(); }
-new ResizeObserver(() => { fit(); paint(); if (state === 'letter' && idle) envelope(); else if (shot && !move) frame(shot.y1, distOf(shot)); }).observe(stage);
+let size = [stage.clientWidth, stage.clientHeight] + ''; // первый вызов приходит сразу, с тем же размером: конверт собирался дважды
+new ResizeObserver(() => { const was = size; if ((size = [stage.clientWidth, stage.clientHeight] + '') === was) return; fit(); paint(); if (state === 'letter' && idle) { envelope(); if (!calm) sway(performance.now()); now(); } else if (shot && !move) frame(shot.y1, distOf(shot)); }).observe(stage);
 
 // Сорок кадров подряд медленнее 40 в секунду: снижаем разрешение на ступень.
 function pace(now) {
@@ -1077,9 +1080,9 @@ function pace(now) {
   if (pace.sum / pace.n > 25) { DPR = SHARP[++level]; fit(); } pace.sum = pace.n = 0;
 }
 renderer.setAnimationLoop(() => {
-  const now = performance.now(); pump(now); step();
-  if (idle && !calm) { const t = (now - idle) / 1000; points.rotation.y = Math.PI - .5 + t * .55; points.position.y = .06 * Math.sin(t * 1.3); dirty = true; }
-  if (controls.update() || dirty) { dirty = false; draw(style()); pace(now); } else pace.last = 0; // неподвижный букет не перерисовываем
+  const t = performance.now(); pump(t); step();
+  if (idle && !calm) sway(t);
+  if (controls.update() || dirty) { now(); pace(t); } else pace.last = 0; // неподвижный букет не перерисовываем
 });
 </script>
 </body>
