@@ -139,8 +139,8 @@ const $ = id => document.getElementById(id), MAX_STEMS = 15, DPR = Math.min(devi
 let state = 'build';
 const BOT = 'buket_s_zapiskoy_bot', TG = Telegram.WebApp.initData ? Telegram.WebApp : null;
 if (TG) { TG.ready(); TG.expand(); if (TG.isVersionAtLeast('6.1')) { TG.setHeaderColor('#101013'); TG.setBackgroundColor('#101013'); } if (TG.isVersionAtLeast('7.7')) TG.disableVerticalSwipes(); } // свайп вниз вертит букет, а не закрывает приложение
-const API = 'https://buket-bot.fora-advent.workers.dev';
-const tell = (path, id) => { if (TG) fetch(API + path, { method: 'POST', keepalive: true, body: JSON.stringify({ init: TG.initData, id }) }).catch(() => {}); }; // без ответа сервера приложение работает, пропадает только сообщение бота
+const API = 'https://buket-s-zapiskoy-bot.vercel.app/api';
+const tell = (path, id) => fetch(API + path, { method: 'POST', body: JSON.stringify({ init: TG.initData, id }), signal: AbortSignal.timeout(5000) }).then(r => r.json()).catch(() => ({})); // без ответа сервера букет всё равно уходит, пропадают только сообщения бота
 const mayWrite = () => new Promise(ok => TG.initDataUnsafe.user?.allows_write_to_pm || !TG.isVersionAtLeast('6.9') ? ok() : TG.requestWriteAccess(() => ok())); // бот пишет только тем, кто разрешил
 const buzz = kind => { if (TG?.isVersionAtLeast('6.1')) TG.HapticFeedback.impactOccurred(kind); };
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -485,12 +485,12 @@ function draw(v, fd = fitDist) {
 let per = 9000;
 const BUDGET = matchMedia('(pointer: coarse)').matches ? 260000 : 480000, N = 24; // точек на букет; чисел на точку
 const files = new Map();
-// Букет в ссылке: цифра стиля, пары «растение, цвет», дефис, номер из 8 знаков (по нему бот узнаёт отправителя), записка. Telegram пропускает 512 знаков, поэтому кириллица идёт одним байтом, прочее (эмодзи, тире) тремя.
-const NOTE_BYTES = 354;
+// Букет в ссылке: цифра стиля, пары «растение, цвет», дефис, номер из 20 знаков (по нему бот узнаёт отправителя), записка. Telegram пропускает 512 знаков, поэтому кириллица идёт одним байтом, прочее (эмодзи, тире) тремя.
+const NOTE_BYTES = 345;
 const pack = t => { const b = []; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); if (c < 128) b.push(c); else if (c >= 0x400 && c < 0x460) b.push(c - 0x400 + 128); else b.push(255, c >> 8, c & 255); } return b; };
 const unpack = t => { try { const b = Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), ch => ch.charCodeAt(0)); let s = ''; for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i] < 128 ? b[i] : b[i] < 255 ? b[i] - 128 + 0x400 : b[++i] << 8 | b[++i]); return s.slice(0, 280); } catch { return ''; } };
-const encode = (id = '________') => `${look}${stems.map(st => st.join('')).join('')}-${id}${btoa(String.fromCharCode(...pack(note.value.trim()))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`;
-const decode = c => { const m = c?.match(/^(\d)((?:\d\d)*)-([\w-]{8})([\w-]*)$/); return m && { id: m[3], look: +m[1] in VARIANTS ? +m[1] : 5, stems: (m[2].match(/\d\d/g) || []).map(x => [+x[0], +x[1]]).filter(([a, b]) => a < PLANTS.length && b < TONES.length).slice(0, MAX_STEMS), text: unpack(m[4]) }; };
+const encode = (id = '_'.repeat(20)) => `${look}${stems.map(st => st.join('')).join('')}-${id}${btoa(String.fromCharCode(...pack(note.value.trim()))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`;
+const decode = c => { const m = c?.match(/^(\d)((?:\d\d)*)-([\w-]{20})([\w-]*)$/); return m && { id: m[3], look: +m[1] in VARIANTS ? +m[1] : 5, stems: (m[2].match(/\d\d/g) || []).map(x => [+x[0], +x[1]]).filter(([a, b]) => a < PLANTS.length && b < TONES.length).slice(0, MAX_STEMS), text: unpack(m[4]) }; };
 const got = decode(code), MAKER = !got?.stems.length, draft = MAKER ? decode(localStorage.getItem('draft')) : null;
 // сжатые файлы из pack-points.mjs, 12 байт на точку; разворачиваем в те же 8 чисел, что в файлах лаборатории
 const grow = pl => pl.ready ||= fetchPlant(pl).catch(e => { pl.ready = null; throw e; });
@@ -767,9 +767,9 @@ async function shelf() {
 }
 // свой же букет, открытый по ссылке, в «Прислали» не попадает
 async function shelve(kind, c) {
-  try { if ((await shelf()).some(x => x.code === c)) return; const k = `${kind}_${Date.now()}`; cloud ? await ask('setItem', k, c) : localStorage.setItem(k, c); } catch (e) { console.warn('Букет не сохранился', e); }
+  try { if ((await shelf()).some(x => x.code === c)) return false; const k = `${kind}_${Date.now()}`; cloud ? await ask('setItem', k, c) : localStorage.setItem(k, c); return true; } catch (e) { console.warn('Букет не сохранился', e); return true; }
 }
-let viewing = false, kept = null, tab = 'in', round = 0; // kept: свой недособранный букет, пока смотрим чужие; round: номер отрисовки списка
+let fresh = null, viewing = false, kept = null, tab = 'in', round = 0; // kept: свой недособранный букет, пока смотрим чужие; round: номер отрисовки списка
 const wear = b => { ({ stems, look, text: note.value } = b); };
 async function album() {
   if (!kept) kept = { stems, look, text: note.value };
@@ -799,7 +799,7 @@ function play() { tweens.clear(); $('phrase').innerHTML = '<span>Тебе пис
 const swing = t => { const c = .55, u = 2 * t; return t < .5 ? u * u * ((c + 1) * u - c) / 2 : ((u - 2) ** 2 * ((c + 1) * (u - 2) + c) + 2) / 2; }; // замах, оборот, лёгкий перелёт
 const settle = t => 1 + 2 * (t - 1) ** 3 + (t - 1) ** 2;
 async function unseal() {
-  if (!idle) return; idle = false; if (!MAKER) { shelve('in', code); tell('/opened', got.id); } $('phrase').classList.add('off'); $('open').classList.add('off');
+  if (!idle) return; idle = false; if (!MAKER) fresh = shelve('in', code).then(isNew => { if (isNew && TG) tell('/opened', got.id); return isNew; }); $('phrase').classList.add('off'); $('open').classList.add('off');
   const a = points.rotation.y, b = (Math.ceil(a / 6.28319) + 1) * 6.28319, y = points.position.y;
   // шаги внахлёст: следующий начинается, пока прежний ещё успокаивается
   rustle(1.5, 250, 1100, .5); tween(1750, e => { points.rotation.y = a + (b - a) * e; points.position.y = y * (1 - e); }, swing);
@@ -836,7 +836,7 @@ async function bloom() {
   tween(3800, e => { U.uSpin.value = -1.9 * (1 - e); }, t => 1 - (1 - t) ** 3); await tween(3800, e => { U.uMove.value = e; }, t => t);
   const old = style(); U.uWave.value = U.uSpin.value = 0;
   if (old !== VARIANTS[look]) { const c = view.cloneNode(); c.removeAttribute('id'); c.getContext('2d').drawImage(view, 0, 0); stage.append(c); c.animate([{ opacity: 1 }, { opacity: 0 }], calm ? 1 : 900).onfinish = () => c.remove(); } // точки букета проявляются знаками выбранного стиля
-  go('gift'); if (TG && !MAKER) mayWrite().then(() => tell('/got', got.id));
+  go('gift'); if (TG && !MAKER) fresh.then(isNew => isNew && mayWrite().then(() => tell('/got', got.id)));
 }
 
 // Снимок одного цветка: для ленты выбора и для марки на конверте.
@@ -888,10 +888,10 @@ $('open').onclick = unseal; $('next').onclick = bloom;
 $('mail').onclick = () => { const on = main.classList.toggle('dim'); paper.classList.toggle('off', !on); $('mail').setAttribute('aria-pressed', on); controls.autoRotate = !calm && !on; };
 // Записка едет в самой ссылке и на наш сервер не попадает; прочитает её любой, у кого есть ссылка.
 let sent = {}; // тот же букет, отправленный второй раз, идёт под тем же номером
-const number = () => { const body = encode(); if (sent.body !== body) sent = { body, id: btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(6)))).replace(/\+/g, '-').replace(/\//g, '_') }; return sent.id; };
+const number = async () => { const body = encode(); if (TG && sent.body !== body) { await mayWrite(); sent = { body, id: (await tell('/sent')).id }; if (!sent.id) sent.body = ''; } return sent.id; };
 $('send').onclick = async () => {
-  const c = encode(number()), url = `https://t.me/${BOT}?startapp=${c}`, b = $('send'); shelve('out', c);
-  if (TG) { await mayWrite(); tell('/sent', sent.id); return TG.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent('Тебе букет и записка. Нажми, чтобы открыть')}`); }
+  const c = encode(await number()), url = `https://t.me/${BOT}?startapp=${c}`, b = $('send'); shelve('out', c);
+  if (TG) { return TG.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent('Тебе букет и записка. Нажми, чтобы открыть')}`); }
   if (navigator.share && matchMedia('(pointer: coarse)').matches) { try { return await navigator.share({ url }); } catch (e) { if (e.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(url); b.textContent = $('say').textContent = 'Ссылка скопирована'; setTimeout(() => { b.textContent = 'Отправить'; }, 2500); }
   catch { prompt('Скопируй ссылку', url); } // без доступа к буферу показываем ссылку текстом
