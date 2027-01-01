@@ -226,13 +226,13 @@ const TONES = [
 // Рендер и восемь вариантов перенесены из лаборатории (index.html, DEFAULTS) как есть: те же шейдеры, заготовки и свечение.
 // Отличия: цвет лепестков у каждой точки свой (в букете цветы разного цвета), нет ветра, увядания и искр.
 const RAMP = '.,:;-~+=*i!1l7tcvzxsTo3ea5SAK9PE8B#%@MW'; // знаки по возрастанию визуального веса
-const BASE = { mode: '3d', density: 80, size: 5, vary: .6, grid: 0, contrast: 1, gain: 1, floor: .2, white: .45, glow: .22, sat: 1.2, under: 0, underBlur: 3, pale: 0, rim: .3, glowR: 10, shape: 0, edge: 0, back: 0, flow: 0, zone: 0, plain: 0, tone: 0 };
+const BASE = { mode: '3d', density: 80, size: 5, vary: .6, grid: 0, contrast: 1, gain: 1, floor: .2, white: .45, glow: .22, sat: 1.2, under: 0, underBlur: 3, pale: 0, rim: .3, glowR: 10, flow: 0, zone: 0, plain: 0, tone: 0 };
 const VARIANTS = [
   { name: 'Точки', sign: '●', mode: '2d', chars: 'dot', density: 100, size: 6.2, vary: .4, floor: .5, gain: 1.1, sat: 1.25, rim: .3, glow: .12, glowR: 10 },
   { name: 'Пиксели', sign: '■', mode: '2d', chars: 'px', density: 100, size: 5.6, vary: .5, under: .3, underBlur: 0, floor: .5, gain: 1.25, sat: 1.25, glowR: 6 }, // как вариант 2 лаборатории, без своих правок
   { name: 'Буквы', sign: 'A', mode: '2d', chars: RAMP, plain: 1, tone: 1, density: 68, cell: 7, size: 6, vary: 0, under: .38, underBlur: 1.5, contrast: 1.2, gain: 1.5, floor: .42, rim: .6, white: 0, glow: .1, glowR: 5, sat: 1.15 }, // подложка держит форму цветка, буквы рисуют свет
-  { name: 'Треугольники', sign: '▲', mode: '2d', chars: '·▿▵▽△▼▲', density: 80, cell: 7.5, size: 6, vary: .25, flow: 1, zone: 1, under: .42, underBlur: 2, pale: .12, contrast: 1.15, gain: 1.35, floor: .5, glow: .12, glowR: 8 },
-  { name: 'Значки', sign: '✦', mode: '2d', chars: '·•◆✦★✿●', density: 70, cell: 8.5, size: 6, vary: .15, under: .42, underBlur: 2, pale: .12, contrast: 1.15, gain: 1.3, floor: .5, glow: .12, glowR: 8 },
+  { name: 'Треугольники', sign: '▲', mode: '2d', chars: '·▿▵▽△▼▲', density: 80, cell: 5, size: 6, vary: .25, flow: 1, zone: 1, under: .32, underBlur: 1.5, pale: 0, white: .25, sat: 1.05, contrast: 1.35, gain: 1.35, floor: .6, glow: .12, glowR: 8 },
+  { name: 'Значки', sign: '✦', mode: '2d', chars: '·•✦◆★✿', density: 70, cell: 5.5, size: 6, vary: .15, under: .32, underBlur: 1.5, pale: 0, white: .25, sat: 1.05, contrast: 1.35, gain: 1.3, floor: .6, glow: .12, glowR: 8 },
   { name: 'Точки 3D', sign: '●', mode: '3d', chars: 'dot', density: 86, size: 5.2, vary: .3, contrast: 1.2, rim: .45, floor: .35, glow: .15, glowR: 6 },
   { name: 'Пиксели 3D', sign: '■', mode: '3d', chars: 'px', density: 100, size: 5.5, vary: 0, grid: 1, contrast: 1.2, rim: .45, floor: .4, glow: .15, glowR: 6 },
   { name: 'Буквы 3D', sign: 'A', mode: '3d', chars: RAMP, density: 100, cell: 6.4, size: 8, vary: 0, grid: 1, under: .5, underBlur: 1.5, white: 0, pale: .15, contrast: 1.3, gain: .94, rim: .15, floor: .75, glow: .1, glowR: 6 },
@@ -259,24 +259,9 @@ function atlas(chars) {
     }
     x.fill();
   });
-  const px = x.getImageData(0, 0, c.width, S).data, vec = new Float32Array(glyphs.length * 6);
-  glyphs.forEach((_, g) => { for (let k = 0; k < 6; k++) {
-    const x0 = g * S + (k % 2) * S / 2, y0 = (2 - (k >> 1)) * S / 3; let sum = 0;
-    for (let yy = 0; yy < S / 3; yy++) for (let xx = 0; xx < S / 2; xx++) sum += px[((y0 + yy | 0) * c.width + x0 + xx) * 4 + 3];
-    vec[g * 6 + k] = sum;
-  } });
-  const top = Math.max(...vec, 1), bytes = new Uint8Array(glyphs.length * 8); // две строки по три числа на знак
-  glyphs.forEach((_, g) => { for (let k = 0; k < 6; k++) bytes[((k / 3 | 0) * glyphs.length + g) * 4 + k % 3] = vec[g * 6 + k] / top * 255; });
-  const shape = new THREE.DataTexture(bytes, glyphs.length, 2); shape.needsUpdate = true;
-  const a = { tex: new THREE.CanvasTexture(c), count: glyphs.length, shape };
+  const a = { tex: new THREE.CanvasTexture(c), count: glyphs.length };
   atlases.set(chars, a); return a;
 }
-const strokes = (() => {
-  const S = 64, c = document.createElement('canvas'), x = c.getContext('2d'); c.width = S * 4; c.height = S;
-  x.strokeStyle = '#fff'; x.lineWidth = 9; x.lineCap = 'round';
-  [[.5, .08, .5, .92], [.12, .9, .88, .1], [.08, .5, .92, .5], [.12, .1, .88, .9]].forEach(([a, b, d, e], i) => { x.beginPath(); x.moveTo((i + a) * S, b * S); x.lineTo((i + d) * S, e * S); x.stroke(); });
-  return new THREE.CanvasTexture(c);
-})();
 const EW = 3.3, EH = 2.25, FLAP = .62; // конверт: ширина, высота, глубина клапана
 const num = (...keys) => Object.fromEntries(keys.map(k => [k, { value: 0 }]));
 // насыщенность считаем в самом шейдере: css-фильтр поверх холста телефон пересчитывал бы каждый кадр
@@ -319,8 +304,10 @@ const flowerMat = new THREE.ShaderMaterial({
       bool hideBack = f < 0. && (uPick > .5 || uSolid > 3.5);
       if (f < 0. && !hideBack) { nv = -nv; f = -f; mv.xyz += normalize(mv.xyz) * .05; }
       vec2 tv = (modelViewMatrix * vec4(along - nrm * dot(along, nrm), 0.)).xy; vDir = length(tv) > 1e-4 ? normalize(tv) : vec2(0., 1.); vPart = part;
-      float l = dot(nv, normalize(vec3(.45, .7, .55))) * .5 + .5; /* свет с заходом в тень: при обычном всё, что отвёрнуто от лампы, одинаково тёмное, и букет в целом тусклый */
-      float b = clamp(shade * (.1 + .7 * l * l + .12 * l + .16 * max(nv.y, 0.) + .08 * max(-nv.x, 0.)) + pow(1. - max(f, 0.), 4.) * uRim, 0., 1.);
+      vec3 lamp = nv; float under = 1., rim = uRim;
+      if (uEnv < .5) { if (part == 1.) { under = mix(.65, 1., smoothstep(.1, 1.2, hc.y - pos.y)); rim *= .4; } else lamp = normalize(nv + .6 * normalize(normalMatrix * (pos - hc) + 1e-4)); } /* у цветка общая светлая и тёмная сторона, как у шара: по одним лепесткам свет рассыпался пятнами; стебли под цветами в тени */
+      float l = dot(lamp, normalize(vec3(.45, .7, .55))) * .5 + .5; /* свет с заходом в тень: при обычном всё, что отвёрнуто от лампы, одинаково тёмное, и букет в целом тусклый */
+      float b = clamp(shade * under * (.1 + .7 * l * l + .12 * l + .16 * max(nv.y, 0.) + .08 * max(-nv.x, 0.)) + pow(1. - max(f, 0.), 4.) * rim, 0., 1.);
       vB = clamp(pow(b, uContrast) * uGain, 0., 1.);
       vec3 c = mix(deep, lit, smoothstep(0., .8, uFloor + (1. - uFloor) * vB)) * (.82 + .4 * vB);
       c *= mix(vec3(.9, .92, 1.1), vec3(1.07, 1., .9), vB); // тень холоднее, свет теплее
@@ -371,47 +358,35 @@ const FIELD = `
       a *= mix(smoothstep(0., .3, uv.x * asp), 1., uSide.x) * mix(smoothstep(0., .3, (1. - uv.x) * asp), 1., uSide.y);
       return vec4(uTint * a, a);
     }`;
-// Сетка экрана: кадр делится на клетки, в клетке знак по яркости заготовки.
+// Сетка экрана: кадр делится на клетки, в клетке знак по яркости заготовки. Клетку считаем один раз в маленькой цели (по два текселя: цвет; яркость и покрытие), иначе каждый пиксель экрана перечитывал бы все 16 точек своей клетки.
+const cellMat = new THREE.ShaderMaterial({
+  uniforms: { tLow: { value: null }, uRes: { value: new THREE.Vector2() } }, blending: THREE.NoBlending, depthTest: false, depthWrite: false,
+  vertexShader: `void main() { gl_Position = vec4(position.xy, 0., 1.); }`,
+  fragmentShader: `
+    uniform sampler2D tLow; uniform vec2 uRes;
+    void main() {
+      vec2 p = floor(gl_FragCoord.xy), id = vec2(floor(p.x / 2.), p.y); vec3 col = vec3(0.); float b = 0., cov = 0.;
+      for (int j = 0; j < 4; j++) for (int i = 0; i < 4; i++) { vec4 t = texture2D(tLow, (id + (vec2(float(i), float(j)) + .5) / 4.) / uRes); if (t.a >= .01) { col += t.rgb; b += (t.a - .02) / .98; cov += 1.; } }
+      gl_FragColor = cov < 2.5 ? vec4(0.) : mod(p.x, 2.) < .5 ? vec4(col / cov, 1.) : vec4(b / cov, cov / 16., 0., 1.);
+    }`,
+});
 const gridMat = new THREE.ShaderMaterial({
-  uniforms: { ...FU, ...num('uField', 'uPlain', 'uTone', 'uGap', 'uCell', 'uCount', 'uFill', 'uVary', 'uPale', 'uShape', 'uEdge', 'uBack', 'uZone', 'uTurn'), tLow: { value: null }, tInfo: { value: null }, uAtlas: { value: null }, tShape: { value: null }, tStrokes: { value: strokes }, uRes: { value: new THREE.Vector2() } },
+  uniforms: { ...FU, ...num('uField', 'uPlain', 'uTone', 'uGap', 'uCell', 'uCount', 'uFill', 'uVary', 'uPale', 'uZone', 'uTurn'), tCell: { value: null }, tInfo: { value: null }, uAtlas: { value: null }, uRes: { value: new THREE.Vector2() } },
   transparent: true, premultipliedAlpha: true, depthTest: false, depthWrite: false,
   vertexShader: `void main() { gl_Position = vec4(position.xy, 0., 1.); }`,
   fragmentShader: FIELD + vivid(`
-    uniform sampler2D tLow, tInfo, uAtlas, tShape, tStrokes; uniform vec2 uRes; uniform float uField, uPlain, uTone, uGap, uCell, uCount, uFill, uVary, uPale, uShape, uEdge, uBack, uZone, uTurn;
-    float bri(vec2 cell) { float s = 0.; for (int i = 0; i < 4; i++) { float a = texture2D(tLow, (cell + (vec2(mod(float(i), 2.), floor(float(i) / 2.)) - .5) * .5) / uRes).a; s += a < .01 ? 0. : (a - .02) / .98; } return s / 4.; }
+    uniform sampler2D tCell, tInfo, uAtlas; uniform vec2 uRes; uniform float uField, uPlain, uTone, uGap, uCell, uCount, uFill, uVary, uPale, uZone, uTurn;
     void main() {
-      vec2 c = gl_FragCoord.xy / uCell, id = floor(c); vec3 col = vec3(0.); float b = 0., cov = 0., top = 0., sv[6], cnt[6];
-      for (int k = 0; k < 6; k++) { sv[k] = 0.; cnt[k] = 0.; }
-      for (int j = 0; j < 4; j++) for (int i = 0; i < 4; i++) {
-        vec4 t = texture2D(tLow, (id + (vec2(float(i), float(j)) + .5) / 4.) / uRes);
-        int k = int(floor(float(j) * .75)) * 2 + i / 2; cnt[k] += 1.;
-        if (t.a >= .01) { float v = (t.a - .02) / .98; col += t.rgb; b += v; cov += 1.; sv[k] += v; }
-      }
-      if (cov < 2.5) { if (uField < .5) discard; gl_FragColor = field(c, uCell, step(.01, uGap)); return; }
-      col /= cov; b /= cov; cov /= 16.;
-      for (int k = 0; k < 6; k++) { sv[k] /= cnt[k]; top = max(top, sv[k]); }
-      if (uShape > 0.) for (int k = 0; k < 6; k++) sv[k] = pow(sv[k] / max(top, .001), 1. + 2.5 * uShape) * top;
+      vec2 c = gl_FragCoord.xy / uCell, id = floor(c), two = vec2(2., 1.); vec4 ink = texture2D(tCell, (id * two + .5) / (uRes * two));
+      if (ink.a < .5) { if (uField < .5) discard; gl_FragColor = field(c, uCell, step(.01, uGap)); return; }
+      vec4 sum = texture2D(tCell, (id * two + vec2(1.5, .5)) / (uRes * two)); vec3 col = ink.rgb; float b = sum.r, cov = sum.g;
       vec4 info = texture2D(tInfo, (id + .5) / uRes); float zone = floor(info.r * 3. + .5);
       float scale = uFill * mix(1., .45 + .9 * b, uVary) * mix(smoothstep(.05, .4, cov), 1., uPlain); /* клетка полного размера уже при 40 % покрытия: в букете точек на клетку меньше, чем на одном цветке, и по лабораторным порогам клетки мельчали и темнели */
       if (uGap > 0.) scale = min(scale, 1. - uGap / uCell); /* между клетками всегда остаётся линия сетки, иначе светлые клетки срастаются в заливку */
       vec2 g = (fract(c) - .5) / scale;
       if (uTurn > .5 && info.a > .5) { vec2 dir = info.gb * 2. - 1.; float an = floor(atan(dir.y, dir.x) / .7854 + .5) * .7854; dir = vec2(cos(an), sin(an)); g = vec2(g.x * dir.y - g.y * dir.x, g.x * dir.x + g.y * dir.y); }
       g += .5;
-      if (uEdge > 0.) {
-        vec2 o = id + .5;
-        float l = bri(o + vec2(-1., 0.)), rr = bri(o + vec2(1., 0.)), d = bri(o + vec2(0., -1.)), u = bri(o + vec2(0., 1.));
-        float dl = bri(o + vec2(-1., -1.)), dr = bri(o + vec2(1., -1.)), ul = bri(o + vec2(-1., 1.)), ur = bri(o + vec2(1., 1.));
-        vec2 gr = vec2(dr + 2. * rr + ur - dl - 2. * l - ul, ul + 2. * u + ur - dl - 2. * d - dr);
-        if (length(gr) > mix(2.2, .35, uEdge)) {
-          float ang = mod(atan(gr.y, gr.x) + 3.14159, 3.14159) / 3.14159 * 4.;
-          float dir = ang < .5 || ang >= 3.5 ? 0. : ang < 1.5 ? 3. : ang < 2.5 ? 2. : 1.;
-          vec2 e = (fract(c) - .5) / uFill + .5;
-          if (e.x < 0. || e.x > 1. || e.y < 0. || e.y > 1. || texture2D(tStrokes, vec2((dir + e.x) / 4., e.y)).a < .4) discard;
-          gl_FragColor = vec4(mix(col, vec3(1.), max(uPale, .2) * .8), 1.); return;
-        }
-      }
-      vec2 q = abs(fract(c) - .5); vec4 back = vec4(col * uBack, 1.); bool inCell = uBack > 0. && max(q.x, q.y) < .5 * smoothstep(0., .5, cov);
-      if (g.x < 0. || g.x > 1. || g.y < 0. || g.y > 1.) { if (inCell) { gl_FragColor = back; return; } discard; }
+      if (g.x < 0. || g.x > 1. || g.y < 0. || g.y > 1.) discard;
       if (uPlain > .5) { b *= smoothstep(0., .3, cov); col *= mix(1., .95 / max(max(col.r, col.g), max(col.b, .001)), .45); } // тон несёт только вес знака
       if (uTone > 0.) { col *= mix(1., .8 + .45 * b, uTone); col = mix(col, vec3(1., .95, .84), smoothstep(.72, 1., b) * .55 * uTone); } // знак в тени тусклый, на свету яркий и чуть выцветает в тёплый белый
       float pick = min(floor(b * uCount), uCount - 1.);
@@ -420,19 +395,8 @@ const gridMat = new THREE.ShaderMaterial({
         float lo = floor(uCount * .45);
         pick = zone == 1. ? min(floor(b * lo) + 1., lo - 1.) : zone == 0. ? lo + min(floor(b * (uCount - lo)), uCount - lo - 1.) : zone == 2. ? uCount - 1. : lo;
       }
-      if (uBack > 0. && uCount > 3.) pick = max(pick, 2.);
-      if (uPlain < .5 && cov < .9 && uCount > 2.) pick = uCount - 1. - mod(id.x + id.y, 2.);
-      if (uShape > 0.) {
-        float best = 1e9;
-        for (int i = 0; i < 24; i++) {
-          if (float(i) >= uCount) break;
-          vec3 lo = texture2D(tShape, vec2((float(i) + .5) / uCount, .25)).rgb, hi = texture2D(tShape, vec2((float(i) + .5) / uCount, .75)).rgb;
-          vec3 a1 = vec3(sv[0], sv[1], sv[2]) - lo, a2 = vec3(sv[3], sv[4], sv[5]) - hi; float dist = dot(a1, a1) + dot(a2, a2);
-          if (dist < best) { best = dist; pick = float(i); }
-        }
-      }
-      if (texture2D(uAtlas, vec2((pick + g.x) / uCount, g.y)).a < .4) { if (inCell) { gl_FragColor = back; return; } discard; }
-      gl_FragColor = vec4(mix(col, vec3(1.), uPale * (.3 + .7 * b)), 1.);
+      float px = .7 / (uCell * scale), a = smoothstep(.2, .6, textureGrad(uAtlas, vec2((pick + g.x) / uCount, g.y), vec2(px / uCount, 0.), vec2(0., px)).a); /* размер пикселя задаём сами: на стыке клеток координата прыгает, и видеокарта рисовала там светлые полоски */
+      gl_FragColor = vec4(mix(col, vec3(1.), uPale * (.3 + .7 * b)), 1.) * a;
     }`),
 });
 
@@ -462,6 +426,7 @@ const points = new THREE.Points(new THREE.BufferGeometry(), flowerMat); points.f
 const tri = new THREE.BufferGeometry(); tri.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
 const quad = new THREE.Mesh(tri, gridMat); quad.frustumCulled = false; gridScene.add(quad);
 const envScene = new THREE.Scene(), envQuad = new THREE.Mesh(tri, envMat); envQuad.frustumCulled = false; envScene.add(envQuad);
+const cellScene = new THREE.Scene(), cellQuad = new THREE.Mesh(tri, cellMat); cellQuad.frustumCulled = false; cellScene.add(cellQuad);
 const washScene = new THREE.Scene(), washQuad = new THREE.Mesh(tri, washMat); washQuad.frustumCulled = false; washScene.add(washQuad);
 function env(cell, sq) { if (!field) return; envMat.uniforms.uCell.value = cell; envMat.uniforms.uShape.value = +!!sq; renderer.render(envScene, camera); }
 const controls = new OrbitControls(camera, stage);
@@ -519,6 +484,8 @@ function draw(v, fd = fitDist) {
     const rt = targets.get(key);
     fu.uGrid.value = 0; fu.uSize.value = Math.min(Math.max(1.5, 3.4 * cols * 4 / W) * K / FINE, 5 * fd / 16); /* мазок не шире клетки с четвертью: когда на цветок мало точек, мазок раздувался на две-три клетки, и рисунок складывался из больших одноцветных квадратов */ geo.setDrawRange(0, total);
     renderer.setRenderTarget(rt); renderer.clear(); show();
+    if (!targets.has('c' + key)) targets.set('c' + key, new THREE.WebGLRenderTarget(cols * 2, rows, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }));
+    const cells = targets.get('c' + key); cellMat.uniforms.tLow.value = rt.texture; cellMat.uniforms.uRes.value.set(cols, rows); renderer.setRenderTarget(cells); renderer.render(cellScene, camera);
     const want = v.flow > 0 || (v.zone > 0 && multi);
     if (want) { // вторая заготовка по клетке на тексель: зона растения и направление поверхности
       if (!targets.has('i' + key)) targets.set('i' + key, new THREE.WebGLRenderTarget(cols, rows, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }));
@@ -527,7 +494,7 @@ function draw(v, fd = fitDist) {
     }
     gu.uZone.value = want ? v.zone : 0; gu.uTurn.value = want && v.flow > 0 && multi ? 1 : 0;
     renderer.setRenderTarget(null); gu.uField.value = +field;
-    gu.tLow.value = rt.texture; gu.uAtlas.value = a.tex; gu.uRes.value.set(cols, rows); gu.uCell.value = cell; gu.uCount.value = a.count; gu.uPlain.value = v.plain; gu.uTone.value = v.tone; gu.uGap.value = v.chars === 'px' ? .7 : 0; /* линия сетки только у пикселей: точкам она срезала размер, и они тускнели */ gu.uFill.value = v.size / 6; gu.uVary.value = v.vary; gu.uPale.value = v.pale; gu.uBack.value = v.back; gu.uShape.value = multi ? v.shape : 0; gu.uEdge.value = multi ? v.edge : 0; gu.tShape.value = a.shape;
+    gu.tCell.value = cells.texture; gu.uAtlas.value = a.tex; gu.uRes.value.set(cols, rows); gu.uCell.value = cell; gu.uCount.value = a.count; gu.uPlain.value = v.plain; gu.uTone.value = v.tone; gu.uGap.value = v.chars === 'px' ? .7 : 0; /* линия сетки только у пикселей: точкам она срезала размер, и они тускнели */ gu.uFill.value = v.size / 6; gu.uVary.value = v.vary; gu.uPale.value = v.pale;
     renderer.render(gridScene, camera);
   } else {
     const tight = v.grid && a.count > 1 ? .86 : 1; /* у букв шаг решётки чуть меньше клетки знака: по бокам буквы пустое поле */
@@ -742,15 +709,16 @@ function go(s) {
   if (s !== 'note') { fit(); paint(); }
 }
 
-// Фон в цвет букета, как на главном экране Менди; у пустого букета нейтральный.
+// Фон в цвет букета, как на главном экране Менди; у пустого букета и в списке нейтральный.
 function paint() {
+  const worn = stems; if (state === 'album') stems = [];
   const hue = avg('deep'), petal = avg('petal'), top = blend(hue, [10, 10, 12], .88), bottom = blend(hue, [20, 20, 23], .76), glow = blend(bottom, petal, .3), css = c => c.map(Math.round).join();
   const m = main.getBoundingClientRect(), gy = (COVER_TOP + (m.height - COVER_TOP - COVER_BOTTOM) / 2) / m.height * 100, k = stems.length ? 1 : .45;
   const blob = (x, y, w, h, c, a) => `radial-gradient(${w}% ${h}% at ${x}% ${y}%, rgba(${css(c)}, ${a}) 0%, transparent 70%)`, set = (name, v) => main.style.setProperty(name, v);
   set('--scene', [blob(2, 48, 85, 40, blend(top, glow, .7), .5), blob(98, 58, 90, 46, blend(bottom, glow, .6), .55), blob(94, 4, 80, 36, blend(bottom, [0, 0, 0], .5), .6)].join() + `, radial-gradient(ellipse 300px 320px at 50% ${gy}%, rgba(${css(glow)}, ${.7 * k}) 0%, rgba(${css(glow)}, ${.38 * k}) 38%, rgba(${css(glow)}, ${.12 * k}) 68%, rgba(${css(glow)}, 0) 100%), linear-gradient(rgb(${css(top)}), rgb(${css(bottom)}))`);
   set('--edge', `rgba(${css(blend(petal, WHITE, .3))}, .3)`);
   set('--paper', `rgb(${css(sheetColor())})`); set('--ink', `rgb(${css(inkColor())})`);
-  FU.uTint.value.set(...blend(bottom, WHITE, .2).map(x => x / 255)); dirty = true;
+  FU.uTint.value.set(...blend(bottom, WHITE, .2).map(x => x / 255)); dirty = true; stems = worn;
 }
 const sheetColor = () => blend(avg('petal'), WHITE, .84), inkColor = () => blend(avg('deep'), [24, 22, 28], .55);
 
@@ -1052,7 +1020,7 @@ async function card(c) {
   return new Promise(ok => { const end = e => { TG.offEvent('shareMessageSent', end); TG.offEvent('shareMessageFailed', end); ok(e?.error ?? ''); }; TG.onEvent('shareMessageSent', end); TG.onEvent('shareMessageFailed', end); TG.shareMessage(id); });
 }
 async function share(c) { // true: букет ушёл в чат, в выбор чата или в буфер
-  const url = linkTo(c); if (TG) { const no = await card(c); if (!no) return true; if (no === 'USER_DECLINED') return false; await shelve('out', c); } // старые версии Telegram закрывают приложение, как только открылся выбор чата
+  const url = linkTo(c); if (TG) { const no = await card(c); if (no === 'USER_DECLINED') return false; const told = tell('/done', { note: decode(c).text }); if (!no) return true; await Promise.all([told, shelve('out', c)]); } // старые версии Telegram закрывают приложение, как только открылся выбор чата
   if (TG) { TG.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent('Тебе букет и записка. Нажми, чтобы открыть')}`); return true; }
   if (navigator.share && matchMedia('(pointer: coarse)').matches) { try { await navigator.share({ url }); return true; } catch (e) { if (e.name === 'AbortError') return false; } }
   try { await navigator.clipboard.writeText(url); toast('Ссылка скопирована'); } catch { prompt('Скопируй ссылку', url); } // без доступа к буферу показываем ссылку текстом
