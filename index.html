@@ -8,7 +8,7 @@
 <script src="./vendor/telegram-web-app.js"></script>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Onest:wght@400;500&display=swap');
-  @import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,700,1,0&icon_names=arrow_back,mail,palette,undo,visibility,volume_off,volume_up&display=block');
+  @import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,700,1,0&icon_names=arrow_back,local_florist,mail,palette,undo,visibility,volume_off,volume_up&display=block');
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   :root { --text: #f2f2f4; --accent: #e8e8ee; color-scheme: dark; }
   body { margin: 0; height: 100dvh; display: grid; place-items: center; overflow: hidden; font: 500 16px/1.4 Onest, system-ui, sans-serif; color: var(--text); background: #0b0b0e; }
@@ -37,7 +37,7 @@
   .round { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; }
   .round[aria-pressed="true"] { background: rgba(255, 255, 255, .24); }
   .corner { position: absolute; top: calc(var(--t) + 24px); width: 48px; height: 48px; }
-  .left { left: 24px; } .right { right: 24px; } #style { right: 80px; }
+  .left { left: 24px; } .right { right: 24px; } #style { right: 80px; } #undo { left: 80px; }
   i { font: 700 22px/1 'Material Symbols Rounded'; font-feature-settings: 'liga'; -webkit-font-smoothing: antialiased; }
   .main { flex: 1; display: grid; place-items: center; height: 56px; border-radius: 28px; color: #1b1b20; text-decoration: none; background: linear-gradient(180deg, color-mix(in srgb, var(--accent), #fff 24%), var(--accent));
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), inset 0 -8px 14px rgba(0, 0, 0, .07), 0 8px 20px rgba(0, 0, 0, .16); transition: opacity .3s; }
@@ -73,6 +73,22 @@
   #paper.off #note[readonly] { opacity: 0; transition: none; }
   #left { position: absolute; right: 24px; bottom: 18px; font-size: 13px; opacity: .7; }
   #left:empty { display: none; }
+  #album { position: absolute; inset: 0; padding: calc(var(--t) + 24px) 24px 0; display: flex; flex-direction: column; gap: 20px; }
+  .tabs { position: relative; display: flex; height: 48px; border-radius: 24px; }
+  .tabs::before { content: ''; position: absolute; inset: 4px 50% 4px 4px; border-radius: 20px; background: rgba(255, 255, 255, .16); transition: transform .3s cubic-bezier(.32, .72, .24, 1); }
+  .tabs.sent::before { transform: translateX(100%); }
+  .tabs button { position: relative; flex: 1; border-radius: 24px; opacity: .7; transition: opacity .3s; }
+  .tabs [aria-pressed="true"] { opacity: 1; }
+  .inset .tabs { margin-left: 56px; }
+  #cards { flex: 1; overflow-y: auto; margin: 0 -24px; padding: 0 24px calc(var(--b) + 24px); display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-content: start; scrollbar-width: none; }
+  #cards::-webkit-scrollbar { display: none; }
+  .card { min-width: 0; padding: 8px 16px 14px; border-radius: 28px; text-align: left; display: grid; gap: 2px; }
+  .card:active { transform: scale(.97); }
+  .card canvas { width: 100%; aspect-ratio: 1; }
+  .card b, .card span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 500; line-height: 22px; }
+  .card span { font-size: 13px; line-height: 18px; opacity: .7; }
+  .empty { grid-column: 1 / -1; margin: 30vh auto 0; max-width: 260px; text-align: center; opacity: .8; }
+  [data-s="album"] #stage { opacity: 0; transition: none; pointer-events: none; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   @media (prefers-reduced-motion: reduce) { * { transition-duration: .01s !important; transition-delay: 0s !important; } }
 </style>
@@ -89,9 +105,14 @@
     <textarea id="note" maxlength="280" placeholder="Напиши пару слов" aria-label="Записка к букету"></textarea>
     <span id="left"></span>
   </div>
+  <section id="album" class="off" data-on="album" aria-label="Мои букеты">
+    <div class="tabs glass"><button id="tab-in">Прислали</button><button id="tab-out">Собрал</button></div>
+    <div id="cards"></div>
+  </section>
+  <button id="mine" class="round corner left glass off" data-on="build" aria-label="Мои букеты"><i aria-hidden="true">local_florist</i></button>
   <button id="undo" class="round corner left glass off" data-on="build" aria-label="Убрать последний цветок"><i aria-hidden="true">undo</i></button>
   <button id="style" class="round corner right glass off" data-on="build" aria-pressed="false" aria-label="Стиль рендера"><i aria-hidden="true">palette</i></button>
-  <button id="back" class="round corner left glass off" data-on="note letter read gift" aria-label="Назад"><i aria-hidden="true">arrow_back</i></button>
+  <button id="back" class="round corner left glass off" data-on="note letter read gift album" aria-label="Назад"><i aria-hidden="true">arrow_back</i></button>
   <button id="try" class="round corner right glass off" data-on="note" aria-label="Посмотреть, как увидит получатель"><i aria-hidden="true">visibility</i></button>
  <button id="sound" class="round corner right glass off" data-on="build letter read gift" aria-label="Звук"><i aria-hidden="true">volume_up</i></button>
   <section id="sheet" class="glass" data-on="build">
@@ -469,7 +490,8 @@ const encode = () => `${look}${stems.map(st => st.join('')).join('')}-${btoa(Str
 const decode = c => { const m = c?.match(/^(\d)((?:\d\d)*)-([\w-]*)$/); return m && { look: +m[1] in VARIANTS ? +m[1] : 5, stems: (m[2].match(/\d\d/g) || []).map(x => [+x[0], +x[1]]).filter(([a, b]) => a < PLANTS.length && b < TONES.length).slice(0, MAX_STEMS), text: unpack(m[3]) }; };
 const got = decode(code), MAKER = !got?.stems.length, draft = MAKER ? decode(localStorage.getItem('draft')) : null;
 // сжатые файлы из pack-points.mjs, 12 байт на точку; разворачиваем в те же 8 чисел, что в файлах лаборатории
-async function grow(pl) {
+const grow = pl => pl.ready ||= fetchPlant(pl).catch(e => { pl.ready = null; throw e; });
+async function fetchPlant(pl) {
   const res = await fetch(`models/${pl.file}.q.bin`); if (!res.ok) throw Error(res.status);
   const q = new DataView(await res.arrayBuffer()), n = q.byteLength / 12, d = new Float32Array(n * 8);
   for (let i = 0; i < n; i++) { const o = i * 8, b = i * 12;
@@ -627,10 +649,10 @@ function go(s) {
   state = main.dataset.s = s; main.classList.remove('looks'); $('style').setAttribute('aria-pressed', false); $('mail').setAttribute('aria-pressed', false);
   main.classList.toggle('dim', s === 'note');
   document.querySelectorAll('[data-on]').forEach(el => el.classList.toggle('off', !el.dataset.on.split(' ').includes(s)));
-  const back = s === 'note' || preview; if (TG?.isVersionAtLeast('6.1')) { TG.BackButton[back ? 'show' : 'hide'](); $('back').hidden = true; } else if (!back) $('back').classList.add('off');
+  const back = s === 'note' || s === 'album' || preview || viewing; if (TG?.isVersionAtLeast('6.1')) { TG.BackButton[back ? 'show' : 'hide'](); $('back').hidden = true; } else if (!back) $('back').classList.add('off');
   $('undo').classList.toggle('off', s !== 'build' || !stems.length); $('style').classList.toggle('off', s !== 'build' || !stems.length);
   $('phrase').classList.toggle('off', s !== 'letter' && (s !== 'build' || stems.length > 0));
-  note.readOnly = s !== 'note'; count(); $('mail').hidden = !note.value.trim(); $('own').textContent = preview ? 'Вернуться' : 'Собрать свой букет';
+  note.readOnly = s !== 'note'; count(); $('mail').hidden = !note.value.trim(); $('own').textContent = viewing ? 'К букетам' : preview ? 'Вернуться' : 'Собрать свой букет';
   controls.enabled = s === 'build' || s === 'gift'; controls.autoRotate = !calm && controls.enabled;
   if (s !== 'note') { fit(); paint(); }
 }
@@ -650,8 +672,8 @@ const sheetColor = () => blend(avg('petal'), WHITE, .84), inkColor = () => blend
 // Расстояние, с которого букет виден целиком: по высоте свободной части сцены и по ширине экрана.
 const TAN = Math.tan(14 * Math.PI / 180);
 const distOf = q => Math.max((.6 + 2.25 * q.top) * cover, q.wide * (1 / (TAN * camera.aspect) + .5));
-function gather() {
-  const rec = [], ends = [], n = stems.length; per = Math.min(100000, BUDGET / Math.max(n, 1) | 0);
+function gather(budget = BUDGET) {
+  const rec = [], ends = [], n = stems.length; per = Math.min(100000, budget / Math.max(n, 1) | 0);
   // крупные цветы в центр, мелкие наружу; внутри одного вида порядок как добавляли
   const order = stems.map((st, i) => [PLANTS[st[0]].rank, i, st]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   const spots = layout(order.map(o => PLANTS[o[2][0]]));
@@ -732,11 +754,49 @@ function envelope() {
 
 const style = () => VARIANTS[VARIANTS[look].cell && (U.uEnv.value || state === 'bloom') ? 5 : look]; // крупными знаками бумага и строчки не читаются: конверт и записку рисуем точками
 let idle = false;
+
+// Букеты, которые прислали (in) и собрали (out): в облаке Telegram они переживают смену телефона, в браузере лежат в localStorage.
+const cloud = TG?.isVersionAtLeast('6.9') ? TG.CloudStorage : null, ask = (fn, ...args) => new Promise((ok, no) => cloud[fn](...args, (e, res) => e ? no(e) : ok(res)));
+async function shelf() {
+  const keys = (cloud ? await ask('getKeys') : Object.keys(localStorage)).filter(k => /^(in|out)_\d+$/.test(k));
+  const all = cloud ? keys.length ? await ask('getItems', keys) : {} : Object.fromEntries(keys.map(k => [k, localStorage.getItem(k)]));
+  return keys.map(k => ({ kind: k.split('_')[0], at: +k.split('_')[1], code: all[k] })).filter(x => decode(x.code)?.stems.length).sort((a, b) => b.at - a.at);
+}
+// свой же букет, открытый по ссылке, в «Прислали» не попадает
+async function shelve(kind, c) {
+  try { if ((await shelf()).some(x => x.code === c)) return; const k = `${kind}_${Date.now()}`; cloud ? await ask('setItem', k, c) : localStorage.setItem(k, c); } catch (e) { console.warn('Букет не сохранился', e); }
+}
+let viewing = false, kept = null, tab = 'in', round = 0; // kept: свой недособранный букет, пока смотрим чужие; round: номер отрисовки списка
+const wear = b => { ({ stems, look, text: note.value } = b); };
+async function album() {
+  if (!kept) kept = { stems, look, text: note.value };
+  viewing = false; move = shot = null; main.classList.remove('dim'); wear(kept); go('album'); main.classList.toggle('inset', !$('back').hidden); still();
+  const my = ++round, box = $('cards'); box.replaceChildren(); $('tab-in').setAttribute('aria-pressed', tab === 'in'); $('tab-out').setAttribute('aria-pressed', tab === 'out'); $('tab-in').parentElement.classList.toggle('sent', tab === 'out');
+  const say = t => { const p = document.createElement('p'); p.className = 'empty'; p.textContent = t; box.replaceChildren(p); };
+  let items; try { items = (await shelf()).filter(x => x.kind === tab); } catch { return my === round && say('Не получилось загрузить букеты. Проверь интернет и зайди ещё раз'); }
+  if (my !== round || state !== 'album') return;
+  if (!items.length) return say(tab === 'in' ? 'Здесь появятся букеты, которые тебе пришлют' : 'Здесь появятся букеты, которые ты отправишь');
+  const cards = items.map(x => {
+    const b = decode(x.code), day = new Date(x.at).toLocaleDateString('ru', { day: 'numeric', month: 'long' }), el = button('cards', 'card glass', '<canvas width="320" height="320"></canvas><b></b><span></span>', '', () => admire(b));
+    el.children[1].textContent = b.text.split('\n')[0] || 'Без записки'; el.children[2].textContent = day; return [el, b];
+  });
+  for (const [el, b] of cards) { // рисуем по одному: список листается, пока букеты появляются
+    try { await Promise.all(b.stems.map(st => grow(PLANTS[st[0]]))); } catch { continue; }
+    await new Promise(ok => setTimeout(ok, 30)); if (my !== round || state !== 'album') return;
+    wear(b); const { rec, ...q } = gather(120000); stems.forEach(st => spotOf.delete(st)); load(rec); camera.position.copy(controls.target).add(FRONT); fitDist = 0; frame(q.y1, Math.max(.6 + 2.25 * q.top, q.wide * (1 / TAN + .5)) * view.height / view.width); draw(style());
+    el.firstChild.getContext('2d').drawImage(view, 0, (view.height - view.width) / 2, view.width, view.width, 0, 0, 320, 320); wear(kept);
+  }
+}
+async function admire(b) {
+  round++; viewing = true; try { await Promise.all(b.stems.map(st => grow(PLANTS[st[0]]))); } catch { viewing = false; return; }
+  wear(b); go('gift'); still(); const { rec, ...q } = gather(); load(rec, stems.length > 1); shot = q; camera.position.copy(controls.target).add(FRONT); fitDist = 0; frame(q.y1, distOf(q));
+}
+function leave() { round++; wear(kept); kept = null; viewing = false; move = shot = null; main.classList.remove('dim'); go('build'); build(); mark(); }
 function play() { tweens.clear(); $('phrase').innerHTML = '<span>Тебе письмо.</span>Нажми, чтобы открыть'; go('letter'); envelope(); points.rotation.y = Math.PI - .5; idle = performance.now(); }
 const swing = t => { const c = .55, u = 2 * t; return t < .5 ? u * u * ((c + 1) * u - c) / 2 : ((u - 2) ** 2 * ((c + 1) * (u - 2) + c) + 2) / 2; }; // замах, оборот, лёгкий перелёт
 const settle = t => 1 + 2 * (t - 1) ** 3 + (t - 1) ** 2;
 async function unseal() {
-  if (!idle) return; idle = false; $('phrase').classList.add('off'); $('open').classList.add('off');
+  if (!idle) return; idle = false; if (!MAKER) shelve('in', code); $('phrase').classList.add('off'); $('open').classList.add('off');
   const a = points.rotation.y, b = (Math.ceil(a / 6.28319) + 1) * 6.28319, y = points.position.y;
   // шаги внахлёст: следующий начинается, пока прежний ещё успокаивается
   rustle(1.5, 250, 1100, .5); tween(1750, e => { points.rotation.y = a + (b - a) * e; points.position.y = y * (1 - e); }, swing);
@@ -812,18 +872,21 @@ const save = () => { if (MAKER) localStorage.setItem('draft', encode()); }; // �
 note.oninput = () => { while (pack(note.value).length > NOTE_BYTES) note.value = [...note.value].slice(0, -1).join(''); count(); save(); };
 $('write').onclick = () => { go('note'); note.focus({ preventScroll: true }); };
 $('back').onclick = () => {
+  if (state === 'album') return leave();
+  if (viewing) return album();
   if (state === 'note') return go('build');
   hush(); tweens.clear(); idle = preview = false; shot = null; go('build'); build(); go('note');
 };
 if (TG?.isVersionAtLeast('6.1')) TG.BackButton.onClick(() => $('back').click());
-$('own').onclick = e => { if (preview) { e.preventDefault(); $('back').click(); } }; // в предпросмотре ссылка увела бы со страницы, и букет пропал бы
+$('own').onclick = e => { if (preview || viewing) { e.preventDefault(); $('back').click(); } }; // в предпросмотре ссылка увела бы со страницы, и букет пропал бы
+$('mine').onclick = album; $('tab-in').onclick = () => { tab = 'in'; album(); }; $('tab-out').onclick = () => { tab = 'out'; album(); };
 $('try').onclick = () => { preview = true; play(); };
 $('open').onclick = unseal; $('next').onclick = bloom;
 $('mail').onclick = () => { const on = main.classList.toggle('dim'); paper.classList.toggle('off', !on); $('mail').setAttribute('aria-pressed', on); controls.autoRotate = !calm && !on; };
 // Записка едет в самой ссылке и на наш сервер не попадает; прочитает её любой, у кого есть ссылка.
 const link = () => `https://t.me/${BOT}?startapp=${encode()}`;
 $('send').onclick = async () => {
-  const url = link(), b = $('send');
+  const url = link(), b = $('send'); shelve('out', encode());
   if (TG) return TG.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent('Тебе букет и записка. Нажми, чтобы открыть')}`);
   if (navigator.share && matchMedia('(pointer: coarse)').matches) { try { return await navigator.share({ url }); } catch (e) { if (e.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(url); b.textContent = $('say').textContent = 'Ссылка скопирована'; setTimeout(() => { b.textContent = 'Отправить'; }, 2500); }
