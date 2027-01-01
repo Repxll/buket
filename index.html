@@ -7,7 +7,7 @@
 <title>Букет</title>
 <link rel="modulepreload" href="./vendor/three.2.min.js">
 <link rel="preload" href="./vendor/Onest-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" media="print" onload="this.media = 'all'; document.documentElement.classList.add('icons')" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,700,1,0&amp;icon_names=add,arrow_back,delete,ios_share,local_florist,mail,palette,send,undo,volume_off,volume_up&amp;display=block">
+<link rel="stylesheet" media="print" onload="this.media = 'all'; document.documentElement.classList.add('icons')" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,700,1,0&amp;icon_names=add,arrow_back,arrow_forward,check,delete,edit,ios_share,local_florist,mail,palette,person_off,send,undo,visibility,volume_off,volume_up&amp;display=block">
 <script src="./vendor/telegram-web-app.js"></script>
 <style>
   @font-face { font-family: Onest; font-weight: 100 900; font-display: swap; src: url('./vendor/Onest-cyrillic.woff2') format('woff2'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
@@ -18,6 +18,7 @@
   button, textarea { font: inherit; color: inherit; border: 0; background: none; padding: 0; margin: 0; }
   button, a { cursor: pointer; touch-action: manipulation; }
   :focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+  @media (pointer: coarse) { :focus-visible { outline: none; } .dim #stage { filter: none !important; opacity: 0 !important; } }
   main { --t: env(safe-area-inset-top, 0px); --b: max(env(safe-area-inset-bottom, 0px), var(--tg-safe-area-inset-bottom, 0px)); position: relative; width: 100%; height: 100%; overflow: hidden; background: var(--scene, #101013); }
   @media (min-width: 500px) { main { width: 393px; height: min(852px, 100dvh); border-radius: 44px; } }
   main::before { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 64px var(--edge, transparent), inset 0 0 14px var(--edge, transparent); pointer-events: none; }
@@ -36,7 +37,7 @@
   #phrase span { display: block; opacity: .55; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   #open { position: absolute; inset: 0; width: 100%; }
 
-  .glass { background: linear-gradient(180deg, rgba(255, 255, 255, .11), rgba(255, 255, 255, .03)); -webkit-backdrop-filter: blur(8px) saturate(1.3); backdrop-filter: blur(8px) saturate(1.3);
+  .glass { background: linear-gradient(180deg, rgba(255, 255, 255, .11), rgba(255, 255, 255, .03)); 
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07), inset 0 1px 0 rgba(255, 255, 255, .4), 0 10px 28px rgba(0, 0, 0, .18); }
   .round { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; }
   .round[aria-pressed="true"] { background: rgba(255, 255, 255, .24); }
@@ -44,7 +45,9 @@
   .left { left: 24px; } .right { right: 24px; } #style { right: 24px; } #undo { right: 80px; } :is(#mail, #anon) { flex: none; height: 56px; padding: 0 20px; border-radius: 28px; } #try { width: auto; padding: 0 20px; border-radius: 24px; }
   html:not(.icons) i { visibility: hidden; } /* пока значки не загрузились, на их месте видны английские слова */
   i { font: 700 22px/1 'Material Symbols Rounded'; font-feature-settings: 'liga'; -webkit-font-smoothing: antialiased; }
-  .main { flex: 1; display: grid; place-items: center; height: 56px; border-radius: 28px; color: #1b1b20; text-decoration: none; background: #f2f2f4;
+  .main, #mail, #anon, #try { display: flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; }
+  :is(.main, #mail, #anon, #try) i { font-size: 20px; } @media (max-width: 359px) { .foot i { display: none; } }
+  .main { flex: 1; height: 56px; border-radius: 28px; color: #1b1b20; text-decoration: none; background: #f2f2f4;
     box-shadow: 0 8px 20px rgba(0, 0, 0, .16); transition: opacity .3s; }
   .main:disabled { background: rgba(255, 255, 255, .1); color: rgba(255, 255, 255, .6); box-shadow: none; cursor: default; }
   .main.alt { color: var(--text); background: rgba(255, 255, 255, .12); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1), inset 0 1px 0 rgba(255, 255, 255, .25); }
@@ -115,10 +118,9 @@
   .card span { font-size: 13px; line-height: 18px; opacity: .7; }
   .empty { grid-column: 1 / -1; margin: 30vh auto 0; max-width: 260px; text-align: center; opacity: .8; }
   [data-s="album"] #stage { opacity: 0; transition: none; pointer-events: none; }
-  @media (max-height: 460px) { /* открыта клавиатура: место отдаём записке */
-    [data-s="note"] #paper { top: calc(var(--t) + 80px); height: calc(100% - var(--t) - 156px); }
-    [data-s="note"] #note { padding-top: 16px; } [data-s="note"] .foot { bottom: 10px; }
-  }
+  main.keys { --b: 0px; } /* открыта клавиатура: место отдаём записке */
+  .keys #paper { top: calc(var(--t) + 80px); height: calc(100% - var(--t) - 156px); }
+  .keys #note { padding-top: 16px; } .keys .foot { bottom: 10px; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   @media (prefers-reduced-motion: reduce) { * { transition-duration: .01s !important; transition-delay: 0s !important; } }
 </style>
@@ -130,7 +132,7 @@
   <button id="open" class="off" data-on="letter" aria-label="Открыть письмо"></button>
   <div id="paper" class="off" data-on="note read">
     <textarea id="note" maxlength="280" placeholder="Напиши пару слов" aria-label="Записка к букету"></textarea>
-    <label id="sign"><span>От кого:</span><b id="face" aria-hidden="true"></b><input id="from" maxlength="20" placeholder="Твоё имя" autocomplete="off"></label>
+    <label id="sign"><span>От кого:</span><b id="face" aria-hidden="true"></b><input id="from" enterkeyhint="done" maxlength="20" placeholder="Твоё имя" autocomplete="off"></label>
     <span id="left"></span>
   </div>
   <section id="album" class="off" data-on="album" aria-labelledby="title">
@@ -141,7 +143,7 @@
   <button id="undo" class="round corner glass off" data-on="build" aria-label="Убрать последний цветок"><i aria-hidden="true">undo</i></button>
   <button id="style" class="round corner right glass off" data-on="build" aria-pressed="false" aria-label="Стиль рендера"><i aria-hidden="true">palette</i></button>
   <button id="back" class="round corner left glass off" data-on="build note letter read gift" aria-label="Назад"><i aria-hidden="true">arrow_back</i></button>
-  <button id="try" class="corner right glass off" data-on="note" aria-label="Посмотреть, как увидит получатель">Посмотреть</button>
+  <button id="try" class="corner right glass off" data-on="note" aria-label="Посмотреть, как увидит получатель"><i aria-hidden="true">visibility</i>Посмотреть</button>
   <button id="brag" class="round corner right glass off" data-on="gift" aria-label="Поделиться картинкой букета"><i aria-hidden="true">ios_share</i></button>
   <button id="drop" class="round corner right glass off" data-on="gift" aria-label="Удалить букет"><i aria-hidden="true">delete</i></button>
   <button id="sound" class="round corner right glass off" data-on="album letter read" aria-label="Звук"><i aria-hidden="true">volume_up</i></button>
@@ -149,12 +151,12 @@
     <div id="reel" class="reel"></div>
     <div id="tones" role="group" aria-label="Цвет цветка"></div>
     <div id="looks" class="reel" role="group" aria-label="Стиль рендера"></div>
-    <button class="main" id="write" disabled>Написать записку</button>
-    <button class="main alt" id="keep">Сохранить</button>
+    <button class="main" id="write" disabled><i aria-hidden="true">edit</i>Написать записку</button>
+    <button class="main alt" id="keep"><i aria-hidden="true">check</i>Сохранить</button>
   </section>
-  <div class="foot off" data-on="note"><button class="glass" id="anon" aria-pressed="false">Анонимно</button><button class="main" id="send">Отправить</button></div>
-  <div class="foot off" data-on="read"><button class="main" id="next">Дальше</button></div>
-  <div class="foot off" data-on="gift"><button class="glass" id="mail" aria-pressed="false">Записка</button><a class="main" id="own" href="?new">Собрать свой букет</a></div>
+  <div class="foot off" data-on="note"><button class="glass" id="anon" aria-pressed="false"><i aria-hidden="true">person_off</i>Анонимно</button><button class="main" id="send"><i aria-hidden="true">send</i>Отправить</button></div>
+  <div class="foot off" data-on="read"><button class="main" id="next">Дальше<i aria-hidden="true">arrow_forward</i></button></div>
+  <div class="foot off" data-on="gift"><button class="glass" id="mail" aria-pressed="false"><i aria-hidden="true">mail</i>Записка</button><a class="main" id="own" href="?new"><i aria-hidden="true">local_florist</i>Собрать свой букет</a></div>
   <nav id="nav" class="off" data-on="album" aria-label="Разделы">
     <div id="tabs"><button data-to="in"><i aria-hidden="true">mail</i>Мне прислали</button><button data-to="out"><i aria-hidden="true">send</i>Я отправил</button></div>
     <button id="add" aria-label="Собрать букет"><i aria-hidden="true">add</i></button>
@@ -179,8 +181,10 @@
 import * as THREE from './vendor/three.2.min.js'; // собран из three-used.js, команда там же
 const { OrbitControls } = THREE;
 
-const $ = id => document.getElementById(id), MAX_STEMS = 15, DPR = Math.min(devicePixelRatio, 2);
+const $ = id => document.getElementById(id), MAX_STEMS = 15, SHARP = [2, 1.7, 1.4].map(k => Math.min(devicePixelRatio, k));
+let level = 0, DPR = SHARP[0]; // не тянет телефон: рисуем в меньшем разрешении, см. цикл в конце
 let state = 'build';
+const tag = (el, icon, text) => { el.innerHTML = `<i aria-hidden="true">${icon}</i>${text}`; };
 const BOT = 'buket_s_zapiskoy_bot', TG = Telegram.WebApp.initData ? Telegram.WebApp : null;
 if (TG) { TG.ready(); TG.expand(); if (TG.isVersionAtLeast('6.1')) { TG.setHeaderColor('#101013'); TG.setBackgroundColor('#101013'); } if (TG.isVersionAtLeast('7.7')) TG.disableVerticalSwipes(); } // свайп вниз вертит букет, а не закрывает приложение
 const API = 'https://buket-s-zapiskoy-bot.vercel.app/api';
@@ -275,8 +279,11 @@ const strokes = (() => {
 })();
 const EW = 3.3, EH = 2.25, FLAP = .62; // конверт: ширина, высота, глубина клапана
 const num = (...keys) => Object.fromEntries(keys.map(k => [k, { value: 0 }]));
+// насыщенность считаем в самом шейдере: css-фильтр поверх холста телефон пересчитывал бы каждый кадр
+const vivid = src => src.replace('void main()', 'void paint()') + `
+    uniform float uSat; void main() { paint(); gl_FragColor.rgb = max(vec3(0.), mix(vec3(dot(gl_FragColor.rgb, vec3(.213, .715, .072))), gl_FragColor.rgb, uSat)); }`;
 const flowerMat = new THREE.ShaderMaterial({
-  uniforms: { ...num('uSize', 'uCount', 'uVary', 'uGrid', 'uContrast', 'uGain', 'uFloor', 'uWhite', 'uSolid', 'uPale', 'uRim', 'uTurn', 'uZone', 'uDim', 'uPick', 'uTight', 'uEnv', 'uWave', 'uFlap', 'uLift', 'uDrop', 'uBurst', 'uSpin'), uMove: { value: 1 }, uAtlas: { value: null }, tId: { value: null } },
+  uniforms: { ...num('uSize', 'uCount', 'uVary', 'uGrid', 'uContrast', 'uGain', 'uFloor', 'uWhite', 'uSolid', 'uPale', 'uRim', 'uTurn', 'uZone', 'uDim', 'uPick', 'uTight', 'uEnv', 'uWave', 'uFlap', 'uLift', 'uDrop', 'uBurst', 'uSpin'), uMove: { value: 1 }, uSat: { value: 1 }, uAtlas: { value: null }, tId: { value: null } },
   vertexShader: `
     attribute float part, shade; attribute vec3 lit, deep, hc, from; attribute vec4 skin; /* цвет бумаги под точкой; w: у букета очередь вылета из записки 0…1, у конверта часть: 0 корпус, 1 клапан, 1.25 печать, 2 лист */ // lit и deep: цвет точки на свету и в тени; hc: центр её соцветия
     uniform float uSize, uVary, uGrid, uContrast, uGain, uFloor, uWhite, uSolid, uPale, uRim, uTurn, uPick, uMove, uTight, uEnv, uWave, uFlap, uLift, uDrop, uBurst, uSpin; uniform sampler2D tId;
@@ -328,7 +335,7 @@ const flowerMat = new THREE.ShaderMaterial({
       float id = float(gl_VertexID); vId = vec3(mod(id, 256.), mod(floor(id / 256.), 256.), floor(id / 65536.)) / 255.;
       if (uPick > .5) { vec4 t = texture2D(tId, gl_Position.xy / gl_Position.w * .5 + .5); if (t.a < .5 || abs(dot(floor(t.rgb * 255. + .5), vec3(1., 256., 65536.)) - id) > .5) gl_Position = vec4(2., 2., 2., 1.); }
     }`,
-  fragmentShader: `
+  fragmentShader: vivid(`
     uniform sampler2D uAtlas; uniform float uCount, uSolid, uTurn, uZone, uDim; varying vec3 vCol, vId; varying float vB, vPart; varying vec2 vDir;
     void main() {
       if (uSolid > 3.5) { gl_FragColor = vec4(vId, 1.); return; }
@@ -344,11 +351,11 @@ const flowerMat = new THREE.ShaderMaterial({
       if (uTurn > .5) { pc *= 1.41; pc = vec2(pc.x * vDir.y - pc.y * vDir.x, pc.x * vDir.x + pc.y * vDir.y); if (max(abs(pc.x), abs(pc.y)) > .5) discard; }
       if (texture2D(uAtlas, vec2((g + pc.x + .5) / uCount, pc.y + .5)).a < .4) discard;
       gl_FragColor = vec4(vCol, 1.);
-    }`,
+    }`),
 });
 // Поле точек вокруг букета, как на главном экране: в каждой клетке фона точка наименьшего размера, к низу и краям точки крупнее и ярче.
 // Клетка та же, что у сетки букета, поэтому букет стоит в поле, а не поверх него.
-const FU = { uSide: { value: new THREE.Vector2(1, 1) }, uView: { value: new THREE.Vector2() }, uTint: { value: new THREE.Vector3() }, uRise: { value: 0 } };
+const FU = { uSide: { value: new THREE.Vector2(1, 1) }, uView: { value: new THREE.Vector2() }, uTint: { value: new THREE.Vector3() }, uRise: { value: 0 }, uSat: { value: 1 } };
 const FIELD = `
     uniform vec2 uView, uSide; uniform vec3 uTint; uniform float uRise; // uSide: совпадает ли левый и правый край сцены с краем экрана; где нет, поле сходит на нет, иначе виден срез
     float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -357,7 +364,7 @@ const FIELD = `
       vec2 id = floor(c), uv = (id + .5) * cell / uView; float asp = uView.x / uView.y; vec2 q = vec2(uv.x * asp, uv.y);
       float h1 = hash(id), h2 = hash(id + 17.), n = .6 * noise(q * 2.2) + .4 * noise(q * 5.1);
       float low = smoothstep(uRise + .1 * (n - .5), uRise - .26, uv.y), side = max(uSide.x * smoothstep(.12, 0., uv.x * asp), uSide.y * smoothstep(.12, 0., (1. - uv.x) * asp)) * smoothstep(.85, .5, uv.y);
-      float amb = .15 * (.25 + .75 * smoothstep(.35, .8, n)), E = 1. - (1. - .9 * low) * (1. - .35 * side) * (1. - amb);
+      float amb = .15 * (.25 + .75 * smoothstep(.35, .8, n)), E = 1. - (1. - .5 * low) * (1. - .35 * side) * (1. - amb);
       float s = 1.03 * (.3 + .7 * E) * (.6 + .4 * h2), a = .85 * smoothstep(0., .6, E) * smoothstep(h1 * .7, h1 * .7 + .25, E);
       vec2 g = (fract(c) - .5) / s; a *= smoothstep(.5, .5 - 1. / (s * cell), sq > .5 ? max(abs(g.x), abs(g.y)) : length(g));
       vec2 g0 = (fract(c) - .5) / .31; a = max(a, .38 * smoothstep(.5, .5 - 1. / (.31 * cell), sq > .5 ? max(abs(g0.x), abs(g0.y)) : length(g0)));
@@ -367,9 +374,9 @@ const FIELD = `
 // Сетка экрана: кадр делится на клетки, в клетке знак по яркости заготовки.
 const gridMat = new THREE.ShaderMaterial({
   uniforms: { ...FU, ...num('uField', 'uPlain', 'uTone', 'uGap', 'uCell', 'uCount', 'uFill', 'uVary', 'uPale', 'uShape', 'uEdge', 'uBack', 'uZone', 'uTurn'), tLow: { value: null }, tInfo: { value: null }, uAtlas: { value: null }, tShape: { value: null }, tStrokes: { value: strokes }, uRes: { value: new THREE.Vector2() } },
-  depthTest: false, depthWrite: false,
+  transparent: true, premultipliedAlpha: true, depthTest: false, depthWrite: false,
   vertexShader: `void main() { gl_Position = vec4(position.xy, 0., 1.); }`,
-  fragmentShader: FIELD + `
+  fragmentShader: FIELD + vivid(`
     uniform sampler2D tLow, tInfo, uAtlas, tShape, tStrokes; uniform vec2 uRes; uniform float uField, uPlain, uTone, uGap, uCell, uCount, uFill, uVary, uPale, uShape, uEdge, uBack, uZone, uTurn;
     float bri(vec2 cell) { float s = 0.; for (int i = 0; i < 4; i++) { float a = texture2D(tLow, (cell + (vec2(mod(float(i), 2.), floor(float(i) / 2.)) - .5) * .5) / uRes).a; s += a < .01 ? 0. : (a - .02) / .98; } return s / 4.; }
     void main() {
@@ -426,26 +433,36 @@ const gridMat = new THREE.ShaderMaterial({
       }
       if (texture2D(uAtlas, vec2((pick + g.x) / uCount, g.y)).a < .4) { if (inCell) { gl_FragColor = back; return; } discard; }
       gl_FragColor = vec4(mix(col, vec3(1.), uPale * (.3 + .7 * b)), 1.);
-    }`,
+    }`),
 });
 
 // У стилей на сетке экрана поле рисует сам шейдер сетки в пустых клетках; у стилей на поверхности — этот отдельный проход под букетом.
 const envMat = new THREE.ShaderMaterial({
-  uniforms: { ...FU, ...num('uCell', 'uShape') }, depthTest: false, depthWrite: false,
+  uniforms: { ...FU, ...num('uCell', 'uShape') }, transparent: true, premultipliedAlpha: true, depthTest: false, depthWrite: false,
   vertexShader: `void main() { gl_Position = vec4(position.xy, 0., 1.); }`,
-  fragmentShader: FIELD + `
+  fragmentShader: FIELD + vivid(`
     uniform float uCell, uShape;
-    void main() { gl_FragColor = field(gl_FragCoord.xy / uCell, uCell, uShape); }`,
+    void main() { gl_FragColor = field(gl_FragCoord.xy / uCell, uCell, uShape); }`),
+});
+// Размытая подложка: свечение и заливка под знаками. Два прохода по девять точек, первый в уменьшенную цель, второй сразу на экран.
+const washMat = new THREE.ShaderMaterial({
+  uniforms: { tMap: { value: null }, uStep: { value: new THREE.Vector2() }, uOut: { value: new THREE.Vector2() }, uK: { value: 1 } }, transparent: true, premultipliedAlpha: true, depthTest: false, depthWrite: false,
+  vertexShader: `void main() { gl_Position = vec4(position.xy, 0., 1.); }`,
+  fragmentShader: `
+    uniform sampler2D tMap; uniform vec2 uStep, uOut; uniform float uK;
+    void main() { vec4 s = vec4(0.); float n = 0.; for (int i = -4; i < 5; i++) { float w = exp(-float(i * i) / 8.); s += w * texture2D(tMap, gl_FragCoord.xy / uOut + float(i) * uStep); n += w; } gl_FragColor = s / n * uK; }`,
 });
 let field = true; // у снимков в кружки и у сверки с лабораторией поля нет
-const stage = $('stage'), view = $('view'), ctx = view.getContext('2d');
-const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true, powerPreference: 'high-performance' }); // рисует за кадром, на экран кадр собирает холст view
+const stage = $('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true, powerPreference: 'high-performance' }), view = renderer.domElement; // сам и стоит на экране: перенос кадра в обычный холст на айфоне съедал всё время
+$('view').replaceWith(view); view.id = 'view'; view.setAttribute('aria-hidden', 'true');
 renderer.setPixelRatio(DPR); renderer.autoClear = false; renderer.setClearColor(0, 0);
 const flowerScene = new THREE.Scene(), gridScene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(28, 1, .1, 60);
 const points = new THREE.Points(new THREE.BufferGeometry(), flowerMat); points.frustumCulled = false; flowerScene.add(points);
 const tri = new THREE.BufferGeometry(); tri.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
 const quad = new THREE.Mesh(tri, gridMat); quad.frustumCulled = false; gridScene.add(quad);
 const envScene = new THREE.Scene(), envQuad = new THREE.Mesh(tri, envMat); envQuad.frustumCulled = false; envScene.add(envQuad);
+const washScene = new THREE.Scene(), washQuad = new THREE.Mesh(tri, washMat); washQuad.frustumCulled = false; washScene.add(washQuad);
 function env(cell, sq) { if (!field) return; envMat.uniforms.uCell.value = cell; envMat.uniforms.uShape.value = +!!sq; renderer.render(envScene, camera); }
 const controls = new OrbitControls(camera, stage);
 Object.assign(controls, { enablePan: false, enableZoom: true, enableDamping: true, autoRotate: !calm, autoRotateSpeed: 1.2, minPolarAngle: .2, maxPolarAngle: 2.9 }); // букет вертится во все стороны, кроме самых полюсов, где камера переворачивается
@@ -466,14 +483,20 @@ const fit = () => {
   const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; // приложение свёрнуто
   const low = state === 'build' ? $('sheet') : state === 'gift' || state === 'bloom' ? $('own') : null;
   COVER_BOTTOM = low ? stage.getBoundingClientRect().bottom - low.getBoundingClientRect().top : 0; COVER_TOP = low ? 84 : state === 'letter' || state === 'read' ? Math.max(0, 2 * ($('phrase').offsetTop + $('phrase').offsetHeight + 24 + w * .3 - h / 2)) : 0; /* в невысоком окне конверт опускается под надпись */ FU.uSide.value.set(1, 1);
-  if (view.width !== (w * DPR | 0) || view.height !== (h * DPR | 0)) { renderer.setSize(w, h, false); view.width = w * DPR; view.height = h * DPR; targets.forEach(t => t.dispose()); targets.clear(); } // клавиатура меняет высоту: прежние заготовки копились в памяти
+  if (view.width !== (w * DPR | 0) || view.height !== (h * DPR | 0)) { renderer.setPixelRatio(DPR); renderer.setSize(w, h, false); targets.forEach(t => t.dispose()); targets.clear(); } // клавиатура меняет высоту: прежние заготовки копились в памяти
   camera.aspect = w / h; camera.setViewOffset(w, h, 0, -(COVER_TOP - COVER_BOTTOM) / 2, w, h); dirty = true; cover = h / (h - COVER_TOP - COVER_BOTTOM);
 };
 
-const BLUR = 'filter' in ctx, SHRINK = BLUR ? 4 : 14; // Safari не умеет filter у холста: насыщенность там даёт css, свечение размывается уменьшением
-const glowC = document.createElement('canvas'), gx = glowC.getContext('2d');
 const show = () => { flowerMat.uniformsNeedUpdate = true; renderer.render(flowerScene, camera); }; // иначе three не перечитает uniforms у материала, который рисуется дважды подряд
 let total = 0;
+// Цветок сплошным цветом в цель меньше экрана в div раз, размытый на radius точек холста, ложится на экран с силой k. part: какой доли точек хватает, они перемешаны.
+function wash(div, radius, k, sat, size, part) {
+  const fu = flowerMat.uniforms, w = Math.ceil(view.width / div), h = Math.ceil(view.height / div), wu = washMat.uniforms, [a, b] = ['a', 'b'].map(n => { const key = 'wash' + n + div; if (!targets.has(key)) targets.set(key, new THREE.WebGLRenderTarget(w, h)); return targets.get(key); });
+  const keep = [fu.uSolid.value, fu.uGrid.value]; fu.uSolid.value = 2; fu.uGrid.value = 0; fu.uSat.value = sat; fu.uSize.value = size / div / Math.sqrt(part); points.geometry.setDrawRange(0, Math.ceil(total * part));
+  renderer.setRenderTarget(a); renderer.clear(); show(); [fu.uSolid.value, fu.uGrid.value] = keep; fu.uSat.value = 1;
+  const pass = (to, from, dx, dy, gain, W, H) => { wu.tMap.value = from.texture; wu.uStep.value.set(dx, dy); wu.uOut.value.set(W, H); wu.uK.value = gain; washMat.uniformsNeedUpdate = true; renderer.setRenderTarget(to); if (to) renderer.clear(); renderer.render(washScene, camera); };
+  pass(b, a, radius / 2 / view.width, 0, 1, w, h); pass(null, b, 0, radius / 2 / view.height, k, view.width, view.height);
+}
 // Один кадр варианта v, как draw в лаборатории. fd: расстояние, с которого предмет целиком в кадре, по нему размер знака приводится к лабораторному.
 function draw(v, fd = fitDist) {
   const a = atlas(v.chars), fu = flowerMat.uniforms, gu = gridMat.uniforms, flat = v.mode === '2d', W = view.width / DPR, H = view.height / DPR, geo = points.geometry;
@@ -482,14 +505,12 @@ function draw(v, fd = fitDist) {
   const unit = H / (2 * Math.tan(14 * Math.PI / 180) * fd), base = flat ? 14 - v.density * .11 : v.size, least = (v.cell || (flat ? 3 : 4)) / base, FINE = Math.max(least, unit * SCALE / 62.5) /* сверху не ограничиваем: на большом экране клетка 3 точки сливается в гладкую заливку */, hole = Math.min(2, (100000 / per) ** .35), K = fd / 15.4 * FINE * hole, G = 62.5 * FINE / unit;
   fu.uAtlas.value = a.tex; fu.uCount.value = a.count; fu.uVary.value = v.vary; fu.uSolid.value = +flat; fu.uTurn.value = 0; fu.uZone.value = 0; fu.uDim.value = 1;
   fu.uContrast.value = v.contrast; fu.uGain.value = v.gain; fu.uFloor.value = v.floor; fu.uWhite.value = v.white; fu.uPale.value = v.pale; fu.uRim.value = v.rim;
-  if (!BLUR) view.style.filter = `saturate(${v.sat})`;
-  ctx.globalCompositeOperation = 'source-over'; ctx.filter = 'none'; ctx.clearRect(0, 0, view.width, view.height);
+  fu.uSat.value = 1; FU.uSat.value = v.sat; renderer.setRenderTarget(null); renderer.clear();
+  if (v.glow > 0) wash(8, v.glowR * DPR, Math.min(1, v.glow * 2.08), v.sat * 1.25, 3.4 * DPR * K, Math.min(1, Math.max(.15, 9000 / total)));
   FU.uView.value.set(view.width, view.height); FU.uRise.value = COVER_BOTTOM * DPR / view.height + .18;
   if (v.under > 0) { // подложка: сам цветок сплошным цветом под знаками
-    fu.uSolid.value = 2; fu.uGrid.value = 0; fu.uSize.value = 3.4 * DPR * K; geo.setDrawRange(0, total);
     fu.uFloor.value = .3; fu.uWhite.value = 0; fu.uContrast.value = 1; fu.uGain.value = 1.15;
-    renderer.setRenderTarget(null); renderer.clear(); show();
-    ctx.globalAlpha = v.under; ctx.filter = `blur(${v.underBlur * DPR}px) saturate(${v.sat * 1.2})`; ctx.drawImage(renderer.domElement, 0, 0); ctx.globalAlpha = 1;
+    wash(2, v.underBlur * DPR, v.under, v.sat * 1.2, 3.4 * DPR * K, .5);
     fu.uSolid.value = +flat; fu.uContrast.value = v.contrast; fu.uGain.value = v.gain; fu.uFloor.value = v.floor; fu.uWhite.value = v.white;
   }
   if (flat) {
@@ -505,7 +526,7 @@ function draw(v, fd = fitDist) {
       renderer.setRenderTarget(info); renderer.clear(); show(); gu.tInfo.value = info.texture; fu.uSolid.value = 1;
     }
     gu.uZone.value = want ? v.zone : 0; gu.uTurn.value = want && v.flow > 0 && multi ? 1 : 0;
-    renderer.setRenderTarget(null); renderer.clear(); gu.uField.value = +field;
+    renderer.setRenderTarget(null); gu.uField.value = +field;
     gu.tLow.value = rt.texture; gu.uAtlas.value = a.tex; gu.uRes.value.set(cols, rows); gu.uCell.value = cell; gu.uCount.value = a.count; gu.uPlain.value = v.plain; gu.uTone.value = v.tone; gu.uGap.value = v.chars === 'px' ? .7 : 0; /* линия сетки только у пикселей: точкам она срезала размер, и они тускнели */ gu.uFill.value = v.size / 6; gu.uVary.value = v.vary; gu.uPale.value = v.pale; gu.uBack.value = v.back; gu.uShape.value = multi ? v.shape : 0; gu.uEdge.value = multi ? v.edge : 0; gu.tShape.value = a.shape;
     renderer.render(gridScene, camera);
   } else {
@@ -516,20 +537,14 @@ function draw(v, fd = fitDist) {
       const key = 'id' + view.width + 'x' + view.height;
       if (!targets.has(key)) targets.set(key, new THREE.WebGLRenderTarget(view.width, view.height, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }));
       fu.uSolid.value = 4; renderer.setRenderTarget(targets.get(key)); renderer.clear(); show();
-      fu.uSolid.value = 0; fu.tId.value = targets.get(key).texture; fu.uPick.value = 1; renderer.setRenderTarget(null); renderer.clear(); env(5 * DPR); show(); fu.uPick.value = 0; fu.tId.value = null;
-    } else { renderer.setRenderTarget(null); renderer.clear(); env(5 * DPR, v.chars === 'px'); show(); }
+      fu.uSolid.value = 0; fu.tId.value = targets.get(key).texture; fu.uPick.value = 1; renderer.setRenderTarget(null); env(5 * DPR); fu.uSat.value = v.sat; show(); fu.uPick.value = 0; fu.tId.value = null;
+    } else { renderer.setRenderTarget(null); env(5 * DPR, v.chars === 'px'); fu.uSat.value = v.sat; show(); }
   }
-  if (v.glow > 0) { // свечение размываем на холсте в четверть размера: само размытие съедает мелкие детали, а считать его в полном размере дорого
-    const gw = Math.ceil(view.width / SHRINK), gh = Math.ceil(view.height / SHRINK); if (glowC.width !== gw || glowC.height !== gh) { glowC.width = gw; glowC.height = gh; }
-    gx.clearRect(0, 0, gw, gh); gx.filter = `blur(${v.glowR * DPR / 4}px) saturate(${v.sat * 1.25})`; gx.drawImage(renderer.domElement, 0, 0, gw, gh);
-    ctx.globalCompositeOperation = 'lighter'; ctx.filter = 'none'; ctx.globalAlpha = Math.min(1, v.glow * 2.08); ctx.drawImage(glowC, 0, 0, view.width, view.height); ctx.globalAlpha = 1;
-  }
-  ctx.globalCompositeOperation = 'source-over'; ctx.filter = `saturate(${v.sat})`; ctx.drawImage(renderer.domElement, 0, 0);
 }
 
 // per: сколько точек модели берём на стебель. Один цветок получает все 100 тысяч, как в лаборатории, большой букет делит общий запас.
 let per = 9000;
-const BUDGET = matchMedia('(pointer: coarse)').matches ? 260000 : 480000, N = 24; // точек на букет; чисел на точку
+const BUDGET = matchMedia('(pointer: coarse)').matches ? 150000 : 480000, N = 24; // точек на букет; чисел на точку
 const files = new Map();
 // Букет в ссылке: цифра стиля, пары «растение, цвет», дефис, номер из 20 знаков (по нему бот узнаёт отправителя), записка. Telegram пропускает 512 знаков, поэтому кириллица идёт одним байтом, прочее (эмодзи, тире) тремя.
 const NOTE_BYTES = 345;
@@ -653,11 +668,10 @@ function layout(plants) {
 }
 // Точки уходят в рендер перемешанными: плотность варианта рисует только начало массива.
 function load(rec, mix = true) { // mix: один стебель не перемешиваем, файл уже перемешан, и кадр совпадает с лабораторным точка в точку
-  const n = rec.length / N, data = new Float32Array(rec), order = Uint32Array.from({ length: n }, (_, i) => i);
-  if (mix) for (let i = n - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0, t = order[i]; order[i] = order[j]; order[j] = t; }
+  const n = rec.length / N, data = mix ? new Float32Array(rec.length) : new Float32Array(rec), gcd = (a, b) => b ? gcd(b, a % b) : a; let step = Math.max(1, n * .618 | 0); while (gcd(step, n) > 1) step++;
+  if (mix) for (let w = 0, p = 0, i = 0; i < n; i++) { for (let o = p * N, k = 0; k < N; k++) data[w++] = rec[o + k]; p += step; if (p >= n) p -= n; } // шаг золотого сечения: любое начало массива покрывает весь букет поровну. Порядок меняем в самих данных: по перемешанным номерам видеокарта телефона скакала по памяти
   const g = new THREE.BufferGeometry(), ib = new THREE.InterleavedBuffer(data, N);
   [['position', 3, 0], ['normal', 3, 3], ['part', 1, 6], ['shade', 1, 7], ['lit', 3, 8], ['deep', 3, 11], ['hc', 3, 14], ['from', 3, 17], ['skin', 4, 20]].forEach(([k, size, o]) => g.setAttribute(k, new THREE.InterleavedBufferAttribute(ib, size, o)));
-  if (mix) g.setIndex(new THREE.BufferAttribute(order, 1)); // мешаем номера, а не сами числа: данных в 24 раза больше
   points.geometry.dispose(); points.geometry = g; total = n; dirty = true;
 }
 
@@ -712,7 +726,8 @@ function rustle(len, from, to, vol, at = 0, paper) {
 const hush = () => { ac?.close(); ac = null; };
 
 function go(s) {
-  state = main.dataset.s = s; main.classList.remove('looks', 'reading'); $('style').setAttribute('aria-pressed', false); $('mail').setAttribute('aria-pressed', false); $('mail').textContent = 'Записка';
+  if (s !== 'note') document.activeElement?.blur?.();
+  state = main.dataset.s = s; main.classList.remove('looks', 'reading'); $('style').setAttribute('aria-pressed', false); $('mail').setAttribute('aria-pressed', false); tag($('mail'), 'mail', 'Записка');
   main.classList.toggle('dim', s === 'note'); if (s === 'build') $('phrase').innerHTML = '<span>Собери букет.</span>Нажми на цветок'; // после предпросмотра здесь оставалось «Тебе письмо»
   document.querySelectorAll('[data-on]').forEach(el => el.classList.toggle('off', !el.dataset.on.split(' ').includes(s)));
   const back = s === 'build' || s === 'note' || preview || viewing || (s === 'gift' && !MAKER); // меню только у списка букетов, со всех остальных экранов ведёт «Назад»
@@ -722,7 +737,7 @@ function go(s) {
   $('tabs').classList.toggle('out', tab === 'out'); document.querySelectorAll('#tabs button').forEach(b => b.dataset.to === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   $('drop').classList.toggle('off', s !== 'gift' || !viewing); $('brag').classList.toggle('off', s !== 'gift' || preview);
   const mine = viewing && tab === 'out', [label, name] = $('who').children; label.textContent = mine ? 'Ты отправил' : 'От кого'; name.textContent = mine ? dated(viewing.at) : $('from').value.trim(); $('who').hidden = !name.textContent;
-  note.readOnly = s !== 'note'; $('from').readOnly = note.readOnly || $('from').value === ANON; $('anon').setAttribute('aria-pressed', $('from').value === ANON); $('sign').hidden = s !== 'note' && !$('from').value.trim(); portrait(); count(); $('mail').hidden = !note.value.trim(); $('own').textContent = preview ? 'Вернуться' : mine ? 'Отправить ещё раз' : 'Собрать в ответ';
+  note.readOnly = s !== 'note'; $('from').readOnly = note.readOnly || $('from').value === ANON; $('anon').setAttribute('aria-pressed', $('from').value === ANON); $('sign').hidden = s !== 'note' && !$('from').value.trim(); portrait(); count(); $('mail').hidden = !note.value.trim(); tag($('own'), ...(preview ? ['arrow_back', 'Вернуться'] : mine ? ['send', 'Отправить ещё раз'] : ['local_florist', 'Собрать в ответ']));
   controls.enabled = s === 'build' || s === 'gift'; controls.autoRotate = !calm && controls.enabled;
   if (s !== 'note') { fit(); paint(); }
 }
@@ -1008,7 +1023,7 @@ function picture() {
   x.drawImage(view, 0, 0, c.width, c.height); return c;
 }
 $('brag').onclick = async () => {
-  const c = picture(), file = new File([await new Promise(ok => c.toBlob(ok, 'image/jpeg', .92))], 'buket.jpg', { type: 'image/jpeg' });
+  draw(style()); const c = picture(), file = new File([await new Promise(ok => c.toBlob(ok, 'image/jpeg', .92))], 'buket.jpg', { type: 'image/jpeg' });
   if (navigator.canShare?.({ files: [file] })) try { return await navigator.share({ files: [file] }); } catch (e) { if (e.name === 'AbortError') return; }
   if (!TG) { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000); return toast('Картинка сохранена'); }
   // в Telegram на Android системного «Поделиться» нет: картинку присылает бот, оттуда её можно сохранить или переслать
@@ -1016,9 +1031,17 @@ $('brag').onclick = async () => {
   const sent = await fetch(API + '/shot', { method: 'POST', body: JSON.stringify({ init: TG.initData, shot: c.toDataURL('image/jpeg', .92).split(',')[1] }), signal: AbortSignal.timeout(20000) }).then(r => r.ok).catch(() => false);
   $('brag').disabled = false; toast(sent ? 'Картинка в чате с ботом: сохрани её или перешли' : 'Не получилось. Разреши боту писать тебе и попробуй ещё раз');
 };
-$('try').onclick = () => { preview = true; play(); };
+// Айфон сам клавиатуру не прячет: пока она открыта, вместо «Посмотреть» стоит «Готово», а нажатие мимо записки тоже заканчивает ввод.
+const typing = () => [note, $('from')].includes(document.activeElement) && !document.activeElement.readOnly, touch = matchMedia('(pointer: coarse)').matches; let wasTyping = false;
+const relabel = () => { const on = touch && typing(); tag($('try'), ...(on ? ['check', 'Готово'] : ['visibility', 'Посмотреть'])); $('try').setAttribute('aria-label', on ? 'Закончить ввод' : 'Посмотреть, как увидит получатель'); };
+[note, $('from')].forEach(el => { el.addEventListener('focus', relabel); el.addEventListener('blur', () => { relabel(); scrollTo(0, 0); }); }); // айфон сдвигает страницу под клавиатуру и не всегда возвращает: снизу оставалась пустая полоса
+main.addEventListener('pointerdown', e => { wasTyping = touch && typing(); if (wasTyping && !e.target.closest('button, a, label, textarea, input')) document.activeElement.blur(); }, true);
+$('from').addEventListener('keydown', e => { if (e.key === 'Enter') $('from').blur(); });
+const keys = () => { const v = visualViewport, over = innerHeight - v.height > 120; main.classList.toggle('keys', state === 'note' && (over || v.height < 460)); document.body.style.height = over ? v.height + 'px' : ''; if (over) scrollTo(0, 0); };
+visualViewport?.addEventListener('resize', keys);
+$('try').onclick = () => { if (wasTyping) { wasTyping = false; return document.activeElement.blur(); } preview = true; play(); };
 $('open').onclick = unseal; $('next').onclick = bloom;
-$('mail').onclick = () => { const on = main.classList.toggle('dim'); main.classList.toggle('reading', on); $('mail').textContent = on ? 'К букету' : 'Записка'; paper.classList.toggle('off', !on); $('mail').setAttribute('aria-pressed', on); controls.autoRotate = !calm && !on; };
+$('mail').onclick = () => { const on = main.classList.toggle('dim'); main.classList.toggle('reading', on); tag($('mail'), ...(on ? ['local_florist', 'К букету'] : ['mail', 'Записка'])); paper.classList.toggle('off', !on); $('mail').setAttribute('aria-pressed', on); controls.autoRotate = !calm && !on; };
 // Записка едет в самой ссылке и на наш сервер не попадает; прочитает её любой, у кого есть ссылка.
 let sent = {}; // тот же букет, отправленный второй раз, идёт под тем же номером
 const number = async () => { const body = encode(); if (TG && sent.body !== body) { await mayWrite(); sent = { body, id: (await tell('/sent', { anon: hidden() })).id }; if (!sent.id) sent.body = ''; } return sent.id; };
@@ -1073,10 +1096,16 @@ if (MAKER) {
 } else { wear(got); play(); }
 new ResizeObserver(() => { fit(); paint(); if (state === 'letter' && idle) envelope(); else if (shot && !move) frame(shot.y1, distOf(shot)); }).observe(stage);
 
+// Сорок кадров подряд медленнее 40 в секунду: снижаем разрешение на ступень.
+function pace(now) {
+  const dt = now - (pace.last || now); pace.last = now; if (!dt || dt > 200 || level === SHARP.length - 1) return;
+  pace.sum = (pace.sum || 0) + dt; pace.n = (pace.n || 0) + 1; if (pace.n < 40) return;
+  if (pace.sum / pace.n > 25) { DPR = SHARP[++level]; fit(); } pace.sum = pace.n = 0;
+}
 renderer.setAnimationLoop(() => {
   const now = performance.now(); pump(now); step();
   if (idle && !calm) { const t = (now - idle) / 1000; points.rotation.y = Math.PI - .5 + t * .55; points.position.y = .06 * Math.sin(t * 1.3); dirty = true; }
-  if (controls.update() || dirty) { dirty = false; draw(style()); } // неподвижный букет не перерисовываем
+  if (controls.update() || dirty) { dirty = false; draw(style()); pace(now); } else pace.last = 0; // неподвижный букет не перерисовываем
 });
 </script>
 </body>
