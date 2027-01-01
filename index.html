@@ -7,7 +7,7 @@
 <title>Букет</title>
 <link rel="modulepreload" href="./vendor/three.2.min.js">
 <link rel="preload" href="./vendor/Onest-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" media="print" onload="this.media = 'all'; document.documentElement.classList.add('icons')" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,700,1,0&amp;icon_names=add,arrow_back,delete,local_florist,mail,palette,send,undo,volume_off,volume_up&amp;display=block">
+<link rel="stylesheet" media="print" onload="this.media = 'all'; document.documentElement.classList.add('icons')" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,700,1,0&amp;icon_names=add,arrow_back,delete,ios_share,local_florist,mail,palette,send,undo,volume_off,volume_up&amp;display=block">
 <script src="./vendor/telegram-web-app.js"></script>
 <style>
   @font-face { font-family: Onest; font-weight: 100 900; font-display: swap; src: url('./vendor/Onest-cyrillic.woff2') format('woff2'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
@@ -41,13 +41,14 @@
   .round { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; }
   .round[aria-pressed="true"] { background: rgba(255, 255, 255, .24); }
   .corner { position: absolute; top: calc(var(--t) + 24px); width: 48px; height: 48px; }
-  .left { left: 24px; } .right { right: 24px; } #style { right: 24px; } #undo { right: 80px; } #mail { flex: none; height: 56px; padding: 0 20px; border-radius: 28px; } #try { width: auto; padding: 0 20px; border-radius: 24px; }
+  .left { left: 24px; } .right { right: 24px; } #style { right: 24px; } #undo { right: 80px; } :is(#mail, #anon) { flex: none; height: 56px; padding: 0 20px; border-radius: 28px; } #try { width: auto; padding: 0 20px; border-radius: 24px; }
   html:not(.icons) i { visibility: hidden; } /* пока значки не загрузились, на их месте видны английские слова */
   i { font: 700 22px/1 'Material Symbols Rounded'; font-feature-settings: 'liga'; -webkit-font-smoothing: antialiased; }
   .main { flex: 1; display: grid; place-items: center; height: 56px; border-radius: 28px; color: #1b1b20; text-decoration: none; background: #f2f2f4;
     box-shadow: 0 8px 20px rgba(0, 0, 0, .16); transition: opacity .3s; }
   .main:disabled { background: rgba(255, 255, 255, .1); color: rgba(255, 255, 255, .6); box-shadow: none; cursor: default; }
   .main.alt { color: var(--text); background: rgba(255, 255, 255, .12); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1), inset 0 1px 0 rgba(255, 255, 255, .25); }
+  #drop { right: 80px; }
   .foot { position: absolute; left: 24px; right: 24px; bottom: calc(var(--b) + 34px); display: flex; gap: 8px; }
 
   #nav { position: absolute; left: 24px; right: 24px; bottom: max(var(--b), 16px); height: 64px; display: flex; gap: 10px; }
@@ -61,6 +62,7 @@
   #add:active { transform: scale(.94); }
   .reading :is(#own, #drop, #who, #sound) { display: none; }
   .reading #mail { flex: 1; }
+  #anon[aria-pressed="true"] { background: rgba(255, 255, 255, .26); }
   #who { position: absolute; left: 80px; right: 80px; top: calc(var(--t) + 24px); height: 48px; display: grid; align-content: center; text-align: center; pointer-events: none; }
   #who b, #who span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 500; line-height: 24px; }
   #who span { font-size: 13px; line-height: 18px; opacity: .7; }
@@ -140,6 +142,7 @@
   <button id="style" class="round corner right glass off" data-on="build" aria-pressed="false" aria-label="Стиль рендера"><i aria-hidden="true">palette</i></button>
   <button id="back" class="round corner left glass off" data-on="build note letter read gift" aria-label="Назад"><i aria-hidden="true">arrow_back</i></button>
   <button id="try" class="corner right glass off" data-on="note" aria-label="Посмотреть, как увидит получатель">Посмотреть</button>
+  <button id="brag" class="round corner right glass off" data-on="gift" aria-label="Поделиться картинкой букета"><i aria-hidden="true">ios_share</i></button>
   <button id="drop" class="round corner right glass off" data-on="gift" aria-label="Удалить букет"><i aria-hidden="true">delete</i></button>
   <button id="sound" class="round corner right glass off" data-on="album letter read" aria-label="Звук"><i aria-hidden="true">volume_up</i></button>
   <section id="sheet" class="glass" data-on="build">
@@ -149,7 +152,7 @@
     <button class="main" id="write" disabled>Написать записку</button>
     <button class="main alt" id="keep">Сохранить</button>
   </section>
-  <div class="foot off" data-on="note"><button class="main" id="send">Отправить</button></div>
+  <div class="foot off" data-on="note"><button class="glass" id="anon" aria-pressed="false">Анонимно</button><button class="main" id="send">Отправить</button></div>
   <div class="foot off" data-on="read"><button class="main" id="next">Дальше</button></div>
   <div class="foot off" data-on="gift"><button class="glass" id="mail" aria-pressed="false">Записка</button><a class="main" id="own" href="?new">Собрать свой букет</a></div>
   <nav id="nav" class="off" data-on="album" aria-label="Разделы">
@@ -181,7 +184,7 @@ let state = 'build';
 const BOT = 'buket_s_zapiskoy_bot', TG = Telegram.WebApp.initData ? Telegram.WebApp : null;
 if (TG) { TG.ready(); TG.expand(); if (TG.isVersionAtLeast('6.1')) { TG.setHeaderColor('#101013'); TG.setBackgroundColor('#101013'); } if (TG.isVersionAtLeast('7.7')) TG.disableVerticalSwipes(); } // свайп вниз вертит букет, а не закрывает приложение
 const API = 'https://buket-s-zapiskoy-bot.vercel.app/api';
-const tell = (path, id) => fetch(API + path, { method: 'POST', body: JSON.stringify({ init: TG.initData, id }), signal: AbortSignal.timeout(5000) }).then(r => r.json()).catch(() => ({})); // без ответа сервера букет всё равно уходит, пропадают только сообщения бота
+const tell = (path, id, anon) => fetch(API + path, { method: 'POST', body: JSON.stringify({ init: TG.initData, id, anon }), signal: AbortSignal.timeout(5000) }).then(r => r.json()).catch(() => ({})); // без ответа сервера букет всё равно уходит, пропадают только сообщения бота
 const mayWrite = () => new Promise(ok => TG.initDataUnsafe.user?.allows_write_to_pm || !TG.isVersionAtLeast('6.9') ? ok() : TG.requestWriteAccess(() => ok())); // бот пишет только тем, кто разрешил
 const buzz = kind => { if (TG?.isVersionAtLeast('6.1')) TG.HapticFeedback.impactOccurred(kind); };
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -200,7 +203,7 @@ const PLANTS = [
   { name: 'Лотос', file: 'lotus', hd: [-.4, 4.7, 0], headY: 4.7, base: [-.27, .12], top: [-.3, .1], size: 1, rank: 1, trim: 3.92 },
   { name: 'Чертополох', file: 'thistle', headY: 4.7, base: [0, 0], top: [.05, .05], size: 1, rank: 2 },
   { name: 'Кактус', file: 'barrel', hd: [0, 4.7, 0], headY: 4.7, base: [0, 0], top: [0, 0], size: .6, rank: 3, cut: 3.82, low: .05 }, // круглый кактус без шпажки (cut срезает её); прежняя опунция осталась в models/cactus.*
-  { name: 'Пион', file: 'peony', hd: [-.02, 4.95, .11], headY: 4.95, base: [-.04, .16], top: [0, .11], size: 1, rank: 0 },
+  { name: 'Пион', file: 'peony', hd: [-.02, 4.95, .11], headY: 4.95, size: 1, rank: 0, axis: y => [-.02, .14 - .27 * (y / 3.52) ** 2.5] }, // замерено по точкам: с прямой осью верх стебля считался листом и срезался
   { name: 'Ромашка', file: 'gerbera', hd: [0, 5.18, 1.05], headY: 5.18, base: [-.02, .01], top: [-.01, -.02], size: 1.1, rank: 1, face: .6, green: 'neck' }, // гербера с тонкими лепестками; прежняя ромашка осталась в models/daisy.*
   { name: 'Тюльпан', file: 'tulip', hd: [-.18, 5.02, -.03], headY: 5.02, base: [-.33, .23], top: [-.2, 0], size: .9, rank: 1, green: 'leaf' },
   { name: 'Подсолнух', file: 'sunflower', hd: [-.04, 4.8, .14], headY: 4.8, base: [-.1, -.23], top: [-.06, -.25], size: 1, rank: 1, face: 1, green: 'neck', neck: .3, core: [[96, 60, 30], [38, 22, 12]] },
@@ -533,6 +536,7 @@ const NOTE_BYTES = 345;
 const pack = t => { const b = []; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); if (c < 128) b.push(c); else if (c >= 0x400 && c < 0x460) b.push(c - 0x400 + 128); else b.push(255, c >> 8, c & 255); } return b; };
 const unpack = t => { try { const b = Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), ch => ch.charCodeAt(0)); let s = ''; for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i] < 128 ? b[i] : b[i] < 255 ? b[i] - 128 + 0x400 : b[++i] << 8 | b[++i]); return s; } catch { return ''; } };
 const whole = () => note.value.trim() + ($('from').value.trim() ? '\x01' + $('from').value.trim() : ''); // подпись едет после записки через знак, которого в тексте не бывает
+const ANON = 'Аноним', hidden = () => !$('from').value.trim() || $('from').value.trim() === ANON, myName = () => localStorage.getItem('from') ?? TG?.initDataUnsafe.user?.first_name.slice(0, 20) ?? ''; // анонимность живёт в самой подписи: она едет с букетом и черновиком. Пустая подпись тоже аноним
 const encode = (id = '_'.repeat(20)) => `${look}${stems.map(st => st.join('')).join('')}-${id}${btoa(String.fromCharCode(...pack(whole()))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`;
 const decode = c => { const m = c?.match(/^(\d)((?:\d\d)*)-([\w-]{20})([\w-]*)$/); if (!m) return null; const [text, from = ''] = unpack(m[4]).split('\x01'); return { id: m[3], look: +m[1] in VARIANTS ? +m[1] : 5, stems: (m[2].match(/\d\d/g) || []).map(x => [+x[0], +x[1]]).filter(([a, b]) => a < PLANTS.length && b < TONES.length).slice(0, MAX_STEMS), text: text.slice(0, 280), from: from.slice(0, 20) }; };
 const got = decode(code), MAKER = !got?.stems.length, draft = MAKER ? decode(localStorage.getItem('draft')) : null;
@@ -716,9 +720,9 @@ function go(s) {
   $('undo').classList.toggle('off', s !== 'build' || !stems.length); $('style').classList.toggle('off', s !== 'build' || !stems.length);
   $('phrase').classList.toggle('off', s !== 'letter' && (s !== 'build' || stems.length > 0));
   $('tabs').classList.toggle('out', tab === 'out'); document.querySelectorAll('#tabs button').forEach(b => b.dataset.to === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
-  $('drop').classList.toggle('off', s !== 'gift' || !viewing);
+  $('drop').classList.toggle('off', s !== 'gift' || !viewing); $('brag').classList.toggle('off', s !== 'gift' || preview);
   const mine = viewing && tab === 'out', [label, name] = $('who').children; label.textContent = mine ? 'Ты отправил' : 'От кого'; name.textContent = mine ? dated(viewing.at) : $('from').value.trim(); $('who').hidden = !name.textContent;
-  note.readOnly = $('from').readOnly = s !== 'note'; $('sign').hidden = s !== 'note' && !$('from').value.trim(); portrait(); count(); $('mail').hidden = !note.value.trim(); $('own').textContent = preview ? 'Вернуться' : mine ? 'Отправить ещё раз' : 'Собрать в ответ';
+  note.readOnly = s !== 'note'; $('from').readOnly = note.readOnly || $('from').value === ANON; $('anon').setAttribute('aria-pressed', $('from').value === ANON); $('sign').hidden = s !== 'note' && !$('from').value.trim(); portrait(); count(); $('mail').hidden = !note.value.trim(); $('own').textContent = preview ? 'Вернуться' : mine ? 'Отправить ещё раз' : 'Собрать в ответ';
   controls.enabled = s === 'build' || s === 'gift'; controls.autoRotate = !calm && controls.enabled;
   if (s !== 'note') { fit(); paint(); }
 }
@@ -868,8 +872,8 @@ function leave() { round++; wear(kept); kept = null; viewing = false; move = sho
 // Кружок отправителя: фото из Telegram, а пока его нет или оно скрыто, первая буква имени.
 let face = { src: '' };
 function portrait() {
-  const el = $('face'), id = viewing && tab === 'in' ? decode(viewing.code).id : MAKER ? '' : got.id, src = id ? /^_+$/.test(id) ? '' : `${API}/face?id=${id}` : TG?.initDataUnsafe.user?.photo_url || '';
-  const show = () => { el.textContent = face.img ? '' : [...$('from').value.trim()][0]?.toUpperCase() || ''; el.style.backgroundImage = face.img ? `url("${face.src}")` : ''; };
+  const el = $('face'), id = viewing && tab === 'in' ? decode(viewing.code).id : MAKER ? '' : got.id, src = hidden() ? '' : id ? /^_+$/.test(id) ? '' : `${API}/face?id=${id}` : TG?.initDataUnsafe.user?.photo_url || '';
+  const show = () => { el.textContent = face.img ? '' : $('from').value === ANON ? '?' : [...$('from').value.trim()][0]?.toUpperCase() || ''; el.style.backgroundImage = face.img ? `url("${face.src}")` : ''; };
   if (src !== face.src) {
     const mine = face = { src }, load = clean => { const img = new Image(); if (clean) img.crossOrigin = 'anonymous'; img.onload = () => { if (face === mine) { Object.assign(mine, { img, clean }); show(); } }; img.onerror = () => clean && load(false); img.src = src; };
     if (src) load(true); // без разрешения чужого сервера фото можно показать, но нельзя перерисовать на холст в printed
@@ -974,7 +978,11 @@ $('style').onclick = $('keep').onclick = () => { const on = main.classList.toggl
 const count = () => { const n = note.value.length, room = Math.max(0, Math.min(280 - n, NOTE_BYTES - pack(whole()).length)); note.classList.toggle('long', n > 110 || note.value.split('\n').length > 7); $('left').textContent = !note.readOnly && room < 50 ? room : ''; };
 const save = () => { if (MAKER) localStorage.setItem('draft', encode()); }; // телеграм легко смахнуть вместе с букетом
 const toast = t => { const el = $('say'); el.textContent = t; el.classList.remove('off'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.add('off'), 2800); };
-$('from').oninput = () => { localStorage.setItem('from', $('from').value); portrait(); note.oninput(); };
+$('anon').onclick = () => {
+  const on = $('from').value !== ANON; $('from').value = on ? ANON : myName(); $('from').readOnly = on; $('anon').setAttribute('aria-pressed', on); portrait(); note.oninput();
+  if (on) toast('Имя и фото скрыты. В личном чате всё равно видно, кто прислал ссылку');
+};
+$('from').oninput = () => { if ($('from').value !== ANON) localStorage.setItem('from', $('from').value); portrait(); note.oninput(); };
 note.oninput = () => { while (pack(whole()).length > NOTE_BYTES) note.value = [...note.value].slice(0, -1).join(''); count(); save(); };
 $('write').onclick = () => { go('note'); note.focus({ preventScroll: true }); };
 $('back').onclick = () => {
@@ -991,12 +999,29 @@ $('drop').onclick = async () => {
   const q = 'Удалить букет? Вернуть его не получится', yes = TG?.isVersionAtLeast('6.2') ? await new Promise(ok => TG.showConfirm(q, ok)) : confirm(q); if (!yes || !viewing) return;
   try { cloud ? await ask('removeItem', viewing.key) : localStorage.removeItem(viewing.key); album(); } catch { toast('Не получилось удалить. Попробуй ещё раз'); }
 };
+// Картинка для соцсетей: букет так, как он сейчас повёрнут, без записки и имени.
+function picture() {
+  const c = document.createElement('canvas'), x = c.getContext('2d'), css = (k, a) => `rgba(${k.map(Math.round).join()}, ${a})`, hue = avg('deep'), bottom = blend(hue, [20, 20, 23], .76), glow = blend(bottom, avg('petal'), .3);
+  c.width = 1080; c.height = Math.round(1080 * view.height / view.width); const mid = c.height / 2, line = x.createLinearGradient(0, 0, 0, c.height), ball = x.createRadialGradient(540, mid, 0, 540, mid, 860);
+  line.addColorStop(0, css(blend(hue, [10, 10, 12], .88), 1)); line.addColorStop(1, css(bottom, 1)); ball.addColorStop(0, css(glow, .7)); ball.addColorStop(.4, css(glow, .36)); ball.addColorStop(1, css(glow, 0));
+  for (const fill of [line, ball]) { x.fillStyle = fill; x.fillRect(0, 0, c.width, c.height); }
+  x.drawImage(view, 0, 0, c.width, c.height); return c;
+}
+$('brag').onclick = async () => {
+  const c = picture(), file = new File([await new Promise(ok => c.toBlob(ok, 'image/jpeg', .92))], 'buket.jpg', { type: 'image/jpeg' });
+  if (navigator.canShare?.({ files: [file] })) try { return await navigator.share({ files: [file] }); } catch (e) { if (e.name === 'AbortError') return; }
+  if (!TG) { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000); return toast('Картинка сохранена'); }
+  // в Telegram на Android системного «Поделиться» нет: картинку присылает бот, оттуда её можно сохранить или переслать
+  $('brag').disabled = true; await mayWrite(); toast('Готовлю картинку');
+  const sent = await fetch(API + '/shot', { method: 'POST', body: JSON.stringify({ init: TG.initData, shot: c.toDataURL('image/jpeg', .92).split(',')[1] }), signal: AbortSignal.timeout(20000) }).then(r => r.ok).catch(() => false);
+  $('brag').disabled = false; toast(sent ? 'Картинка в чате с ботом: сохрани её или перешли' : 'Не получилось. Разреши боту писать тебе и попробуй ещё раз');
+};
 $('try').onclick = () => { preview = true; play(); };
 $('open').onclick = unseal; $('next').onclick = bloom;
 $('mail').onclick = () => { const on = main.classList.toggle('dim'); main.classList.toggle('reading', on); $('mail').textContent = on ? 'К букету' : 'Записка'; paper.classList.toggle('off', !on); $('mail').setAttribute('aria-pressed', on); controls.autoRotate = !calm && !on; };
 // Записка едет в самой ссылке и на наш сервер не попадает; прочитает её любой, у кого есть ссылка.
 let sent = {}; // тот же букет, отправленный второй раз, идёт под тем же номером
-const number = async () => { const body = encode(); if (TG && sent.body !== body) { await mayWrite(); sent = { body, id: (await tell('/sent')).id }; if (!sent.id) sent.body = ''; } return sent.id; };
+const number = async () => { const body = encode(); if (TG && sent.body !== body) { await mayWrite(); sent = { body, id: (await tell('/sent', undefined, hidden())).id }; if (!sent.id) sent.body = ''; } return sent.id; };
 const linkTo = c => `https://t.me/${BOT}?startapp=${c}`;
 async function share(url) { // true: ссылка ушла в выбор чата или в буфер
   if (TG) { TG.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent('Тебе букет и записка. Нажми, чтобы открыть')}`); return true; }
@@ -1010,7 +1035,7 @@ $('send').onclick = async () => {
     const c = encode(await number()); if (TG) await shelve('out', c); // старые версии Telegram закрывают приложение, как только открылся выбор чата
     if (!await share(linkTo(c))) return;
     await shelve('out', c); if (state !== 'note' || !(await shelf()).some(x => x.code === c)) return; // не сохранился: оставляем черновик
-    stems = []; note.value = ''; sent = {}; tab = 'out'; save(); album();
+    stems = []; note.value = ''; if (hidden()) $('from').value = myName(); sent = {}; tab = 'out'; save(); album();
   } catch (e) { console.warn(e); } finally { b.disabled = false; }
 };
 renderer.domElement.addEventListener('webglcontextrestored', () => { dirty = true; }); // телефон отбирает видеопамять у свёрнутого приложения
@@ -1021,7 +1046,7 @@ const offline = () => { $('phrase').innerHTML = '<span>Цветы не загр�
 const first = MAKER ? [0, ...(draft?.stems || []).map(st => st[0])] : got.stems.map(st => st[0]);
 try { await Promise.all([...new Set(first)].map(i => grow(PLANTS[i]))); } catch (e) { offline(); throw e; }
 if (MAKER) {
-  $('from').value = localStorage.getItem('from') ?? TG?.initDataUnsafe.user?.first_name.slice(0, 20) ?? '';
+  $('from').value = draft?.from === ANON ? ANON : myName();
   if (draft) { stems = draft.stems; look = draft.look; note.value = draft.text; }
   const ph = $('phrase'); if (stems.length || /^\?mine/.test(location.search)) { ph.style.transition = 'none'; setTimeout(() => { ph.style.transition = ''; }, 100); } // подсказка не мигает поверх готового букета
   go('build'); thumbs(); build(); mark();
