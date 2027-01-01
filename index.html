@@ -693,7 +693,8 @@ function go(s) {
   state = main.dataset.s = s; main.classList.remove('looks', 'reading'); $('style').setAttribute('aria-pressed', false); $('mail').setAttribute('aria-pressed', false); $('mail').textContent = 'Записка';
   main.classList.toggle('dim', s === 'note');
   document.querySelectorAll('[data-on]').forEach(el => el.classList.toggle('off', !el.dataset.on.split(' ').includes(s)));
-  const back = s === 'build' || s === 'note' || preview || viewing || (s === 'gift' && !MAKER); // меню только у списка букетов, со всех остальных экранов ведёт «Назад» if (TG?.isVersionAtLeast('6.1')) { TG.BackButton[back ? 'show' : 'hide'](); $('back').hidden = true; } else if (!back) $('back').classList.add('off');
+  const back = s === 'build' || s === 'note' || preview || viewing || (s === 'gift' && !MAKER); // меню только у списка букетов, со всех остальных экранов ведёт «Назад»
+  if (TG?.isVersionAtLeast('6.1')) { TG.BackButton[back ? 'show' : 'hide'](); $('back').hidden = true; } else if (!back) $('back').classList.add('off');
   $('undo').classList.toggle('off', s !== 'build' || !stems.length); $('style').classList.toggle('off', s !== 'build' || !stems.length);
   $('phrase').classList.toggle('off', s !== 'letter' && (s !== 'build' || stems.length > 0));
   $('tabs').classList.toggle('out', tab === 'out'); document.querySelectorAll('#tabs button').forEach(b => b.dataset.to === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
