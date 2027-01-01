@@ -1,0 +1,852 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101013">
+<title>Букет</title>
+<script src="./vendor/telegram-web-app.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Onest:wght@400;500&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,700,1,0&icon_names=arrow_back,mail,palette,undo,visibility,volume_off,volume_up&display=block');
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  :root { --text: #f2f2f4; --accent: #e8e8ee; color-scheme: dark; }
+  body { margin: 0; height: 100dvh; display: grid; place-items: center; overflow: hidden; font: 500 16px/1.4 Onest, system-ui, sans-serif; color: var(--text); background: #0b0b0e; }
+  button, textarea { font: inherit; color: inherit; border: 0; background: none; padding: 0; margin: 0; }
+  button, a { cursor: pointer; touch-action: manipulation; }
+  :focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+  main { --t: env(safe-area-inset-top, 0px); --b: max(env(safe-area-inset-bottom, 0px), var(--tg-safe-area-inset-bottom, 0px)); position: relative; width: 100%; height: 100%; overflow: hidden; background: var(--scene, #101013); }
+  @media (min-width: 500px) { main { width: 393px; height: min(852px, 100dvh); border-radius: 44px; } }
+  main::before { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 64px var(--edge, transparent), inset 0 0 14px var(--edge, transparent); pointer-events: none; }
+
+  /* что видно на каком экране, решает go() */
+  [data-on] { transition: opacity .35s, visibility .35s; }
+  [hidden] { display: none !important; }
+  .off { opacity: 0; visibility: hidden; }
+
+  #stage { position: absolute; inset: 0; touch-action: none; transition: filter .5s, opacity .5s; }
+  #stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .dim #stage { filter: blur(16px); opacity: .5; }
+
+  #phrase { position: absolute; left: 24px; right: 24px; top: calc(var(--t) + 96px); margin: 0; font-size: min(32px, 8.1vw); line-height: 36px; font-weight: 500; letter-spacing: -.035em; pointer-events: none; }
+  #phrase span { display: block; opacity: .55; }
+  #open { position: absolute; inset: 0; width: 100%; }
+
+  .glass { background: linear-gradient(180deg, rgba(255, 255, 255, .11), rgba(255, 255, 255, .03)); -webkit-backdrop-filter: blur(8px) saturate(1.3); backdrop-filter: blur(8px) saturate(1.3);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07), inset 0 1px 0 rgba(255, 255, 255, .4), 0 10px 28px rgba(0, 0, 0, .18); }
+  .round { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; }
+  .round[aria-pressed="true"] { background: rgba(255, 255, 255, .24); }
+  .corner { position: absolute; top: calc(var(--t) + 24px); width: 48px; height: 48px; }
+  .left { left: 24px; } .right { right: 24px; } #style { right: 80px; }
+  i { font: 700 22px/1 'Material Symbols Rounded'; font-feature-settings: 'liga'; -webkit-font-smoothing: antialiased; }
+  .main { flex: 1; display: grid; place-items: center; height: 56px; border-radius: 28px; color: #1b1b20; text-decoration: none; background: linear-gradient(180deg, color-mix(in srgb, var(--accent), #fff 24%), var(--accent));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), inset 0 -8px 14px rgba(0, 0, 0, .07), 0 8px 20px rgba(0, 0, 0, .16); transition: opacity .3s; }
+  .main:disabled { background: rgba(255, 255, 255, .1); color: rgba(255, 255, 255, .6); box-shadow: none; cursor: default; }
+  .main.alt { color: var(--text); background: rgba(255, 255, 255, .12); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1), inset 0 1px 0 rgba(255, 255, 255, .25); }
+  .foot { position: absolute; left: 24px; right: 24px; bottom: calc(var(--b) + 34px); display: flex; gap: 8px; }
+
+  #sheet { position: absolute; left: 0; right: 0; bottom: 0; padding: 16px 24px calc(var(--b) + 34px); border-radius: 36px 36px 0 0; display: grid; gap: 14px; -webkit-backdrop-filter: blur(20px) saturate(1.3); backdrop-filter: blur(20px) saturate(1.3); }
+  #sheet .main { width: 100%; }
+  .reel { display: flex; gap: 4px; height: 88px; margin: 0 -24px; padding: 0 20px; overflow-x: auto; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent); }
+  .reel::-webkit-scrollbar { display: none; }
+  .pick { flex: none; width: 80px; height: 88px; background: center / 80px no-repeat; transition: transform .25s cubic-bezier(.25, .9, .3, 1), opacity .3s; }
+  .pick:active { transform: scale(.88); }
+  .pick:disabled { opacity: .35; cursor: default; }
+  .look { flex: none; min-width: 88px; padding: 0 12px; border-radius: 24px; display: grid; align-content: center; justify-items: center; gap: 6px; font-size: 13px; line-height: 16px; white-space: nowrap; color: rgba(255, 255, 255, .7); }
+  .look b { font: 500 30px/36px ui-monospace, Menlo, 'Apple Symbols', sans-serif; }
+  .look[aria-pressed="true"] { background: rgba(255, 255, 255, .14); color: var(--text); }
+  .reel :focus-visible, .tone:focus-visible { outline-offset: -3px; border-radius: 24px; }
+  #tones { display: flex; margin: 0 -6px; }
+  .tone { flex: 1; height: 44px; display: grid; place-items: center; }
+  .tone::before { content: ''; width: 28px; height: 28px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 0 transparent; transition: box-shadow .25s; }
+  .tone[aria-pressed="true"]::before { box-shadow: 0 0 0 3px #38363f, 0 0 0 5px #fff; }
+  .looks :is(#reel, #tones, #write), main:not(.looks) :is(#looks, #keep) { display: none; }
+  /* лента стилей занимает место цветов и палитры, лист не меняет высоту */
+  #looks { height: 146px; align-items: center; }
+  #looks .look { height: 104px; }
+
+  #paper { position: absolute; left: 24px; right: 24px; top: calc(var(--t) + 96px); height: min(420px, 100% - var(--t) - var(--b) - 222px); border-radius: 28px; background: var(--paper, #f3eff2); color: var(--ink, #2a2530); box-shadow: 0 18px 50px rgba(0, 0, 0, .22); }
+  #note { display: block; width: 100%; height: 100%; padding: 28px; resize: none; outline: 0; border-radius: inherit; font-size: 24px; line-height: 32px; letter-spacing: -.02em; caret-color: var(--ink); scrollbar-width: none; transition: opacity .8s .2s; }
+  #note.long { font-size: 18px; line-height: 26px; letter-spacing: -.01em; }
+  #note::placeholder { color: inherit; opacity: .6; }
+  #note[readonly]::placeholder { opacity: 0; }
+  #paper.off #note[readonly] { opacity: 0; transition: none; }
+  #left { position: absolute; right: 24px; bottom: 18px; font-size: 13px; opacity: .7; }
+  #left:empty { display: none; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  @media (prefers-reduced-motion: reduce) { * { transition-duration: .01s !important; transition-delay: 0s !important; } }
+</style>
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/" } }
+</script>
+</head>
+<body>
+<main>
+  <div id="stage"><canvas id="view"></canvas></div>
+  <h1 id="phrase" data-on="build letter"><span>Собери букет.</span>Нажми на цветок</h1>
+  <button id="open" class="off" data-on="letter" aria-label="Открыть письмо"></button>
+  <div id="paper" class="off" data-on="note read">
+    <textarea id="note" maxlength="280" placeholder="Напиши пару слов" aria-label="Записка к букету"></textarea>
+    <span id="left"></span>
+  </div>
+  <button id="undo" class="round corner left glass off" data-on="build" aria-label="Убрать последний цветок"><i aria-hidden="true">undo</i></button>
+  <button id="style" class="round corner right glass off" data-on="build" aria-pressed="false" aria-label="Стиль рендера"><i aria-hidden="true">palette</i></button>
+  <button id="back" class="round corner left glass off" data-on="note letter read gift" aria-label="Назад"><i aria-hidden="true">arrow_back</i></button>
+  <button id="try" class="round corner right glass off" data-on="note" aria-label="Посмотреть, как увидит получатель"><i aria-hidden="true">visibility</i></button>
+ <button id="sound" class="round corner right glass off" data-on="build letter read gift" aria-label="Звук"><i aria-hidden="true">volume_up</i></button>
+  <section id="sheet" class="glass" data-on="build">
+    <div id="reel" class="reel"></div>
+    <div id="tones" role="group" aria-label="Цвет цветка"></div>
+    <div id="looks" class="reel" role="group" aria-label="Стиль рендера"></div>
+    <button class="main" id="write" disabled>Написать записку</button>
+    <button class="main alt" id="keep">Сохранить</button>
+  </section>
+  <div class="foot off" data-on="note"><button class="main" id="send">Отправить</button></div>
+  <div class="foot off" data-on="read"><button class="main" id="next">Дальше</button></div>
+  <div class="foot off" data-on="gift"><button class="round glass" id="mail" aria-pressed="false" aria-label="Записка"><i aria-hidden="true">mail</i></button><a class="main" id="own" href="?new">Собрать свой букет</a></div>
+  <p class="sr" id="say" aria-live="polite"></p>
+</main>
+<script>
+  const code = location.search === '?new' ? '' : Telegram.WebApp.initDataUnsafe.start_param || (location.hash.match(/[#&]b=([\w-]+)/) || [])[1] || ''; // букет, с которым страницу открыли
+  if (/^\d{3,}-/.test(code)) { document.getElementById('phrase').innerHTML = '<span>Тебе письмо.</span>'; document.getElementById('sheet').classList.add('off'); } // у получателя мастерская не мелькает, пока грузятся цветы
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const $ = id => document.getElementById(id), MAX_STEMS = 15, DPR = Math.min(devicePixelRatio, 2);
+let state = 'build';
+const BOT = 'buket_s_zapiskoy_bot', TG = Telegram.WebApp.initData ? Telegram.WebApp : null;
+if (TG) { TG.ready(); TG.expand(); if (TG.isVersionAtLeast('6.1')) { TG.setHeaderColor('#101013'); TG.setBackgroundColor('#101013'); } if (TG.isVersionAtLeast('7.7')) TG.disableVerticalSwipes(); } // свайп вниз вертит букет, а не закрывает приложение
+const buzz = kind => { if (TG?.isVersionAtLeast('6.1')) TG.HapticFeedback.impactOccurred(kind); };
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Как собирают букет флористы (спиральная техника), переложено в числа:
+// все стебли сходятся в одной точке перевязки примерно на трети высоты; главный, самый крупный цветок стоит в центре и выше всех,
+// остальные идут кругами наружу, наклон растёт до 45°, высота падает, получается купол; листья ниже перевязки снимают.
+const HEAD = 2.3, BIND = HEAD / 3, MAX_LEAN = .78, STRETCH = 1.5;
+// green: что за зелень в модели на высоте соцветия. 'neck': шейка стебля позади плоского цветка, оставляем и гнём вместе с ним; 'leaf': кончики листьев, считаем их стеблем; не задано: снимаем или красим в цвет цветка, см. stem.
+// trim: лепестки ниже этой высоты не берём: у лотоса в модели тонкий кончик свисает под цветок хвостом;
+// headY: высота соцветия в файле точек (рост растения 6); size: поправка размера; rank: кто идёт в центр;
+// face: на сколько радиан соцветие в модели отвёрнуто от «вверх» к зрителю;
+// base и top: где стебель стоит внизу и где подходит к соцветию (x, z в файле), по ним стебель выпрямляется; axis: то же кривой, если стебель изогнут.
+const PLANTS = [
+  { name: 'Роза', file: 'rose', hd: [0, 4.2, 0], headY: 5, size: 1, rank: 0, axis: y => { const s = (5 - Math.sqrt(25 - 3.312 * y)) / 1.656; return [.12 * Math.sin(Math.PI * s), -1.94 * s * (1 - s) - .011 * s * s]; } }, // обратная к формуле стебля из makeRose в лаборатории
+  { name: 'Мак', file: 'poppy', hd: [0, 4.46, .2], headY: 4.46, base: [-.05, -1.5], top: [.19, -1.39], size: .85, rank: 1, face: 1.2, green: 'neck' },
+  { name: 'Лотос', file: 'lotus', hd: [-.4, 4.7, 0], headY: 4.7, base: [-.27, .12], top: [-.3, .1], size: 1, rank: 1, trim: 3.92 },
+  { name: 'Чертополох', file: 'thistle', headY: 4.7, base: [0, 0], top: [.05, .05], size: 1, rank: 2 },
+  { name: 'Кактус', file: 'barrel', hd: [0, 4.7, 0], headY: 4.7, base: [0, 0], top: [0, 0], size: .6, rank: 3, cut: 3.82, low: .05 }, // круглый кактус без шпажки (cut срезает её); прежняя опунция осталась в models/cactus.*
+  { name: 'Пион', file: 'peony', hd: [-.02, 4.95, .11], headY: 4.95, base: [-.04, .16], top: [0, .11], size: 1, rank: 0 },
+  { name: 'Ромашка', file: 'gerbera', hd: [0, 5.18, 1.05], headY: 5.18, base: [-.02, .01], top: [-.01, -.02], size: 1.1, rank: 1, face: .6, green: 'neck' }, // гербера с тонкими лепестками; прежняя ромашка осталась в models/daisy.*
+  { name: 'Тюльпан', file: 'tulip', hd: [-.18, 5.02, -.03], headY: 5.02, base: [-.33, .23], top: [-.2, 0], size: .9, rank: 1, green: 'leaf' },
+  { name: 'Подсолнух', file: 'sunflower', hd: [-.04, 4.8, .14], headY: 4.8, base: [-.1, -.23], top: [-.06, -.25], size: 1, rank: 1, face: 1, green: 'neck', neck: .3, core: [[96, 60, 30], [38, 22, 12]] },
+  { name: 'Лаванда', file: 'lavender', hd: [0, 4.76, .07], headY: 4.76, base: [0, .06], top: [0, .06], size: 1, rank: 2 },
+];
+const TONES = [
+  { name: 'коралловый', petal: [255, 110, 100], deep: [150, 20, 55] },
+  { name: 'розовый', petal: [255, 130, 190], deep: [150, 25, 100] },
+  { name: 'сиреневый', petal: [200, 165, 255], deep: [90, 50, 170] },
+  { name: 'белый', petal: [250, 240, 235], deep: [150, 120, 140] },
+  { name: 'синий', petal: [130, 165, 255], deep: [35, 55, 160] },
+  { name: 'янтарный', petal: [255, 195, 95], deep: [185, 85, 20] },
+  { name: 'бордовый', petal: [200, 60, 100], deep: [75, 12, 42] },
+  { name: 'персиковый', petal: [255, 190, 160], deep: [200, 95, 80] },
+];
+// Рендер и восемь вариантов перенесены из лаборатории (index.html, DEFAULTS) как есть: те же шейдеры, заготовки и свечение.
+// Отличия: цвет лепестков у каждой точки свой (в букете цветы разного цвета), нет ветра, увядания и искр.
+const RAMP = '.,:;-~+=*i!1l7tcvzxsTo3ea5SAK9PE8B#%@MW'; // знаки по возрастанию визуального веса
+const BASE = { mode: '3d', density: 80, size: 5, vary: .6, grid: 0, contrast: 1, gain: 1, floor: .2, white: .45, glow: .22, sat: 1.2, under: 0, underBlur: 3, pale: 0, rim: .3, glowR: 10, shape: 0, edge: 0, back: 0, flow: 0, zone: 0, plain: 0, tone: 0 };
+const VARIANTS = [
+  { name: 'Точки', sign: '●', mode: '2d', chars: 'dot', density: 100, size: 6.2, vary: .4, floor: .5, gain: 1.1, sat: 1.25, rim: .3, glow: .12, glowR: 10 },
+  { name: 'Пиксели', sign: '■', mode: '2d', chars: 'px', density: 100, size: 5.6, vary: .5, under: .3, underBlur: 0, floor: .5, gain: 1.25, sat: 1.25, glowR: 6 }, // как вариант 2 лаборатории, без своих правок
+  { name: 'Буквы', sign: 'A', mode: '2d', chars: RAMP, plain: 1, tone: 1, density: 68, cell: 7, size: 6, vary: 0, under: .38, underBlur: 1.5, contrast: 1.2, gain: 1.5, floor: .42, rim: .6, white: 0, glow: .1, glowR: 5, sat: 1.15 }, // подложка держит форму цветка, буквы рисуют свет
+  { name: 'Треугольники', sign: '▲', mode: '2d', chars: '·▿▵▽△▼▲', density: 80, cell: 7.5, size: 6, vary: .25, flow: 1, zone: 1, under: .42, underBlur: 2, pale: .12, contrast: 1.15, gain: 1.35, floor: .5, glow: .12, glowR: 8 },
+  { name: 'Значки', sign: '✦', mode: '2d', chars: '·•◆✦★✿●', density: 70, cell: 8.5, size: 6, vary: .15, under: .42, underBlur: 2, pale: .12, contrast: 1.15, gain: 1.3, floor: .5, glow: .12, glowR: 8 },
+  { name: 'Точки 3D', sign: '●', mode: '3d', chars: 'dot', density: 86, size: 5.2, vary: .3, contrast: 1.2, rim: .45, floor: .35, glow: .15, glowR: 6 },
+  { name: 'Пиксели 3D', sign: '■', mode: '3d', chars: 'px', density: 100, size: 5.5, vary: 0, grid: 1, contrast: 1.2, rim: .45, floor: .4, glow: .15, glowR: 6 },
+  { name: 'Буквы 3D', sign: 'A', mode: '3d', chars: RAMP, density: 100, cell: 6.4, size: 8, vary: 0, grid: 1, under: .5, underBlur: 1.5, white: 0, pale: .15, contrast: 1.3, gain: .94, rim: .15, floor: .75, glow: .1, glowR: 6 },
+  { name: 'Кольца', sign: '○', mode: '2d', chars: 'ring', density: 62, size: 6, vary: .35, floor: .5, gain: 1.15, sat: 1.2, rim: .3, glow: .16, glowR: 10, under: .35, underBlur: 2 }, // как на главном экране Менди
+].map(v => ({ ...BASE, ...v }));
+
+const atlases = new Map();
+function atlas(chars) {
+  if (atlases.has(chars)) return atlases.get(chars);
+  const glyphs = ['dot', 'px', 'ring'].includes(chars) ? [chars] : [...chars], S = 64, c = document.createElement('canvas'), x = c.getContext('2d');
+  c.width = S * glyphs.length; c.height = S;
+  x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.font = '700 48px ui-monospace, Menlo, "Apple Symbols", sans-serif'; // жирный: тонкие знаки на тёмном теряются
+  glyphs.forEach((g, i) => {
+    x.beginPath();
+    if (g === 'dot') x.arc(S / 2, S / 2, S * .46, 0, 7);
+    else if (g === 'ring') { x.arc(S / 2, S / 2, S * .44, 0, 7); x.arc(S / 2, S / 2, S * .16, 0, 7, true); }
+    else if (g === 'px') x.roundRect(S * .04, S * .04, S * .92, S * .92, S * .1);
+    else if (g === '✿') for (let k = 0; k < 5; k++) { const a = k * 1.2566 - 1.57, px = (i + .5) * S + Math.cos(a) * 16, py = S / 2 + Math.sin(a) * 16; x.moveTo(px + 13, py); x.arc(px, py, 13, 0, 7); } // в шрифте он контурный
+    else { // знак растянут на клетку: в строке шрифта он занимает меньше половины, и рисунок выходил бледным
+      const m = x.measureText(g), w = m.actualBoundingBoxLeft + m.actualBoundingBoxRight, h = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent, abc = chars === RAMP, k = S * ({ '·': .34, '•': .5, '▵': .7, '▿': .7 }[g] || .94) / Math.max(w, h);
+      x.save(); x.translate((i + .5) * S, S / 2); if (abc) x.scale(1.75, 1.5); else { x.scale(k, k); x.translate((m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2, (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2); }
+      x.fillText(g, 0, 0); x.restore();
+    }
+    x.fill();
+  });
+  const px = x.getImageData(0, 0, c.width, S).data, vec = new Float32Array(glyphs.length * 6);
+  glyphs.forEach((_, g) => { for (let k = 0; k < 6; k++) {
+    const x0 = g * S + (k % 2) * S / 2, y0 = (2 - (k >> 1)) * S / 3; let sum = 0;
+    for (let yy = 0; yy < S / 3; yy++) for (let xx = 0; xx < S / 2; xx++) sum += px[((y0 + yy | 0) * c.width + x0 + xx) * 4 + 3];
+    vec[g * 6 + k] = sum;
+  } });
+  const top = Math.max(...vec, 1), bytes = new Uint8Array(glyphs.length * 8); // две строки по три числа на знак
+  glyphs.forEach((_, g) => { for (let k = 0; k < 6; k++) bytes[((k / 3 | 0) * glyphs.length + g) * 4 + k % 3] = vec[g * 6 + k] / top * 255; });
+  const shape = new THREE.DataTexture(bytes, glyphs.length, 2); shape.needsUpdate = true;
+  const a = { tex: new THREE.CanvasTexture(c), count: glyphs.length, shape };
+  atlases.set(chars, a); return a;
+}
+const strokes = (() => {
+  const S = 64, c = document.createElement('canvas'), x = c.getContext('2d'); c.width = S * 4; c.height = S;
+  x.strokeStyle = '#fff'; x.lineWidth = 9; x.lineCap = 'round';
+  [[.5, .08, .5, .92], [.12, .9, .88, .1], [.08, .5, .92, .5], [.12, .1, .88, .9]].forEach(([a, b, d, e], i) => { x.beginPath(); x.moveTo((i + a) * S, b * S); x.lineTo((i + d) * S, e * S); x.stroke(); });
+  return new THREE.CanvasTexture(c);
+})();
+const EW = 3.3, EH = 2.25, FLAP = .62; // конверт: ширина, высота, глубина клапана
+const num = (...keys) => Object.fromEntries(keys.map(k => [k, { value: 0 }]));
+const flowerMat = new THREE.ShaderMaterial({
+  uniforms: { ...num('uSize', 'uCount', 'uVary', 'uGrid', 'uContrast', 'uGain', 'uFloor', 'uWhite', 'uSolid', 'uPale', 'uRim', 'uTurn', 'uZone', 'uDim', 'uPick', 'uTight', 'uEnv', 'uWave', 'uFlap', 'uLift', 'uDrop', 'uBurst', 'uSpin'), uMove: { value: 1 }, uAtlas: { value: null }, tId: { value: null } },
+  vertexShader: `
+    attribute float part, shade; attribute vec3 lit, deep, hc, from; attribute vec4 skin; /* цвет бумаги под точкой; w: у букета очередь вылета из записки 0…1, у конверта часть: 0 корпус, 1 клапан, 1.25 печать, 2 лист */ // lit и deep: цвет точки на свету и в тени; hc: центр её соцветия
+    uniform float uSize, uVary, uGrid, uContrast, uGain, uFloor, uWhite, uSolid, uPale, uRim, uTurn, uPick, uMove, uTight, uEnv, uWave, uFlap, uLift, uDrop, uBurst, uSpin; uniform sampler2D tId;
+    varying vec3 vCol, vId; varying float vB, vPart; varying vec2 vDir;
+    void main() {
+      vec3 pos, nrm = normal; float ink = 0., gone = 0.; /* from: где точка была до перестройки букета; uMove ведёт её на новое место */
+      if (uEnv > .5) {
+        pos = position;
+        if (skin.w > 1.5) { /* лист гнётся, пока летит к читателю */
+          float fly = sin(3.14159 * uMove); pos.y += uLift; pos = mix(from, pos, uMove); pos.z += fly * (.35 * position.y * position.y - .3 + .1 * sin(position.x * 2.)); ink = 1. - uMove;
+        } else if (skin.w > 1.1 && uBurst > 0.) { /* печать-цветок осыпается пятью лепестками */
+          vec2 d = pos.xy - hc.xy; float a = floor(atan(d.y, d.x) / 1.25664 + .5) * 1.25664, k = .7 + .3 * sin(a * 3. + 1.); vec2 o = vec2(cos(a), sin(a)); gone = length(d) < .115 ? smoothstep(0., .12, uBurst) : smoothstep(.6, 1., uBurst); d -= o * .15;
+          float t = uBurst * 2.4 * k; d = mat2(cos(t), sin(t), -sin(t), cos(t)) * d * (1. + .2 * uBurst);
+          pos = vec3(hc.xy + o * .15 + d + o * uBurst * 1.1 * k, pos.z + uBurst * .9 * k); pos.y += uBurst * .5 - 1.9 * uBurst * uBurst;
+        }
+        else {
+          if (skin.w > .5) { float c = cos(uFlap), s = sin(uFlap), y = pos.y - ${EH / 2}; float z = pos.z - .03; pos.y = ${EH / 2} + y * c + z * s; pos.z = .03 + z * c - y * s; nrm = vec3(nrm.x, nrm.y * c + nrm.z * s, nrm.z * c - nrm.y * s); }
+          pos.y -= uDrop;
+        }
+      } else if (uWave > 0.) { /* записка становится букетом: точки снимаются с листа по очереди и по дороге слегка расходятся */
+        float m = clamp(uMove * (1. + uWave) - uWave * skin.w, 0., 1.), fly = smoothstep(0., .7, m), w = clamp((m - .5) / .5, 0., 1.) - 1., c = cos(uSpin), s = sin(uSpin); mat3 spin = mat3(c, 0., -s, 0., 1., 0., s, 0., c);
+        vec3 to = position; if (part != 1.) to = hc + (position - hc) * mix(.12, 1., 1. + 2.6 * w * w * w + 1.6 * w * w); /* лепестки слетаются в бутон, и он раскрывается с лёгким перелётом */
+        pos = mix(from, spin * to, fly); nrm = spin * nrm;
+        float a = 2.2 * fly * (1. - fly), ca = cos(a), sa = sin(a); pos.xz = mat2(ca, sa, -sa, ca) * pos.xz; /* по дороге закручиваются вокруг оси букета */
+        pos += sin(3.14159 * fly) * .16 * vec3(sin(from.y * 3. + skin.w * 9.), sin(from.x * 4. + 1.), cos(from.x * 3. + skin.w * 7.)); ink = 1. - smoothstep(.15, .6, m);
+      } else pos = mix(from, position, uMove);
+      vec3 q = uGrid > 0. ? floor(pos / uGrid + .5) * uGrid : pos; // решётка: знаки встают в объёмную сетку
+      vec3 along = part == 1. ? vec3(0., 1., 0.) : pos - hc; // куда «течёт» поверхность: лепесток от центра наружу, зелень вверх
+      vec4 mv = modelViewMatrix * vec4(q, 1.); vec3 nv = normalize(normalMatrix * nrm);
+      float f = dot(nv, normalize(-mv.xyz));
+      // Изнанку прячем только у знаков на решётке (ascii 3д). В остальных стилях освещаем её как лицо: букет вертят со всех сторон,
+      // у тонких лепестков и листьев без изнанки остаются дыры и сквозь них сыплются чужие точки. Чуть отодвигаем её от камеры, чтобы там, где видно и лицо, побеждало оно.
+      bool hideBack = f < 0. && (uPick > .5 || uSolid > 3.5);
+      if (f < 0. && !hideBack) { nv = -nv; f = -f; mv.xyz += normalize(mv.xyz) * .05; }
+      vec2 tv = (modelViewMatrix * vec4(along - nrm * dot(along, nrm), 0.)).xy; vDir = length(tv) > 1e-4 ? normalize(tv) : vec2(0., 1.); vPart = part;
+      float l = dot(nv, normalize(vec3(.45, .7, .55))) * .5 + .5; /* свет с заходом в тень: при обычном всё, что отвёрнуто от лампы, одинаково тёмное, и букет в целом тусклый */
+      float b = clamp(shade * (.1 + .7 * l * l + .12 * l + .16 * max(nv.y, 0.) + .08 * max(-nv.x, 0.)) + pow(1. - max(f, 0.), 4.) * uRim, 0., 1.);
+      vB = clamp(pow(b, uContrast) * uGain, 0., 1.);
+      vec3 c = mix(deep, lit, smoothstep(0., .8, uFloor + (1. - uFloor) * vB)) * (.82 + .4 * vB);
+      c *= mix(vec3(.9, .92, 1.1), vec3(1.07, 1., .9), vB); // тень холоднее, свет теплее
+      c = mix(c, mix(lit, vec3(1.), .6), smoothstep(.8, 1., vB) * uWhite);
+      vCol = mix(c, vec3(1.), uPale * (.3 + .7 * vB) * (1. - min(uSolid, 1.)));
+      vCol = mix(vCol, skin.rgb, ink); vB = mix(vB, .35 + .6 * dot(skin.rgb, vec3(.3, .6, .1)), ink);
+      gl_PointSize = uSize * mix(1., .45 + .9 * vB, uVary * (1. - min(uSolid, 1.))) * 16. / -mv.z * (uTurn > .5 && uSolid < .5 ? 1.41 : 1.) * (1. - gone) * (uEnv > .5 ? 1. + ink : 1. - .55 * ink); /* буквы на записке складываются из мелких точек, иначе их не узнать */
+      gl_Position = hideBack || gone > .99 ? vec4(2., 2., 2., 1.) : projectionMatrix * mv;
+      // Один знак на узел решётки. Сначала отдельным проходом вокруг центра каждого узла записан номер ближайшей точки (uSolid 4), квадратом в целую клетку;
+      // знак рисует только она, остальные точки узла и узлы, чей центр закрыт ближним, уходят за кадр. Получается ровная сетка без чёрных клеток и наложений.
+      if (uSolid > 3.5) gl_PointSize *= uTight; /* узел прячет дальний на расстоянии шага решётки, а не целой клетки знака */
+      float id = float(gl_VertexID); vId = vec3(mod(id, 256.), mod(floor(id / 256.), 256.), floor(id / 65536.)) / 255.;
+      if (uPick > .5) { vec4 t = texture2D(tId, gl_Position.xy / gl_Position.w * .5 + .5); if (t.a < .5 || abs(dot(floor(t.rgb * 255. + .5), vec3(1., 256., 65536.)) - id) > .5) gl_Position = vec4(2., 2., 2., 1.); }
+    }`,
+  fragmentShader: `
+    uniform sampler2D uAtlas; uniform float uCount, uSolid, uTurn, uZone, uDim; varying vec3 vCol, vId; varying float vB, vPart; varying vec2 vDir;
+    void main() {
+      if (uSolid > 3.5) { gl_FragColor = vec4(vId, 1.); return; }
+      if (uSolid > 2.5) { gl_FragColor = vec4(vPart / 3., vDir * .5 + .5, 1.); return; } // справка для сетки экрана: зона и направление поверхности
+      if (uSolid > 1.5 && length(gl_PointCoord - .5) > .5) discard; // подложка круглыми мазками
+      if (uSolid > .5) { gl_FragColor = vec4(vCol * (uSolid > 1.5 ? uDim : 1.), uSolid > 1.5 ? 1. : .02 + .98 * vB); return; } // заготовка для сетки экрана: цвет и яркость
+      float g = min(floor(vB * uCount), uCount - 1.);
+      if (uZone > .5 && uCount > 3.) {
+        float lo = floor(uCount * .45);
+        g = vPart == 1. ? min(floor(vB * lo) + 1., lo - 1.) : vPart == 0. ? lo + min(floor(vB * (uCount - lo)), uCount - lo - 1.) : vPart == 2. ? uCount - 1. : lo;
+      }
+      vec2 pc = vec2(gl_PointCoord.x, 1. - gl_PointCoord.y) - .5;
+      if (uTurn > .5) { pc *= 1.41; pc = vec2(pc.x * vDir.y - pc.y * vDir.x, pc.x * vDir.x + pc.y * vDir.y); if (max(abs(pc.x), abs(pc.y)) > .5) discard; }
+      if (texture2D(uAtlas, vec2((g + pc.x + .5) / uCount, pc.y + .5)).a < .4) discard;
+      gl_FragColor = vec4(vCol, 1.);
+    }`,
+});
+// Поле точек вокруг букета, как на главном экране: в каждой клетке фона точка наименьшего размера, к низу и краям точки крупнее и ярче.
+// Клетка та же, что у сетки букета, поэтому букет стоит в поле, а не поверх него.
+const FU = { uSide: { value: new THREE.Vector2(1, 1) }, uView: { value: new THREE.Vector2() }, uTint: { value: new THREE.Vector3() }, uRise: { value: 0 } };
+const FIELD = `
+    uniform vec2 uView, uSide; uniform vec3 uTint; uniform float uRise; // uSide: совпадает ли левый и правый край сцены с краем экрана; где нет, поле сходит на нет, иначе виден срез
+    float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1., 0.)), f.x), mix(hash(i + vec2(0., 1.)), hash(i + vec2(1., 1.)), f.x), f.y); }
+    vec4 field(vec2 c, float cell, float sq) {
+      vec2 id = floor(c), uv = (id + .5) * cell / uView; float asp = uView.x / uView.y; vec2 q = vec2(uv.x * asp, uv.y);
+      float h1 = hash(id), h2 = hash(id + 17.), n = .6 * noise(q * 2.2) + .4 * noise(q * 5.1);
+      float low = smoothstep(uRise + .1 * (n - .5), uRise - .26, uv.y), side = max(uSide.x * smoothstep(.12, 0., uv.x * asp), uSide.y * smoothstep(.12, 0., (1. - uv.x) * asp)) * smoothstep(.85, .5, uv.y);
+      float amb = .15 * (.25 + .75 * smoothstep(.35, .8, n)), E = 1. - (1. - .9 * low) * (1. - .35 * side) * (1. - amb);
+      float s = 1.03 * (.3 + .7 * E) * (.6 + .4 * h2), a = .85 * smoothstep(0., .6, E) * smoothstep(h1 * .7, h1 * .7 + .25, E);
+      vec2 g = (fract(c) - .5) / s; a *= smoothstep(.5, .5 - 1. / (s * cell), sq > .5 ? max(abs(g.x), abs(g.y)) : length(g));
+      vec2 g0 = (fract(c) - .5) / .31; a = max(a, .38 * smoothstep(.5, .5 - 1. / (.31 * cell), sq > .5 ? max(abs(g0.x), abs(g0.y)) : length(g0)));
+      a *= mix(smoothstep(0., .3, uv.x * asp), 1., uSide.x) * mix(smoothstep(0., .3, (1. - uv.x) * asp), 1., uSide.y);
+      return vec4(uTint * a, a);
+    }`;
+// Сетка экрана: кадр делится на клетки, в клетке знак по яркости заготовки.
+const gridMat = new THREE.ShaderMaterial({
+  uniforms: { ...FU, ...num('uField', 'uPlain', 'uTone', 'uGap', 'uCell', 'uCount', 'uFill', 'uVary', 'uPale', 'uShape', 'uEdge', 'uBack', 'uZone', 'uTurn'), tLow: { value: null }, tInfo: { value: null }, uAtlas: { value: null }, tShape: { value: null }, tStrokes: { value: strokes }, uRes: { value: new THREE.Vector2() } },
+  depthTest: false, depthWrite: false,
+  vertexShader: `void main() { gl_Position = vec4(position.xy, 0., 1.); }`,
+  fragmentShader: FIELD + `
+    uniform sampler2D tLow, tInfo, uAtlas, tShape, tStrokes; uniform vec2 uRes; uniform float uField, uPlain, uTone, uGap, uCell, uCount, uFill, uVary, uPale, uShape, uEdge, uBack, uZone, uTurn;
+    float bri(vec2 cell) { float s = 0.; for (int i = 0; i < 4; i++) { float a = texture2D(tLow, (cell + (vec2(mod(float(i), 2.), floor(float(i) / 2.)) - .5) * .5) / uRes).a; s += a < .01 ? 0. : (a - .02) / .98; } return s / 4.; }
+    void main() {
+      vec2 c = gl_FragCoord.xy / uCell, id = floor(c); vec3 col = vec3(0.); float b = 0., cov = 0., top = 0., sv[6], cnt[6];
+      for (int k = 0; k < 6; k++) { sv[k] = 0.; cnt[k] = 0.; }
+      for (int j = 0; j < 4; j++) for (int i = 0; i < 4; i++) {
+        vec4 t = texture2D(tLow, (id + (vec2(float(i), float(j)) + .5) / 4.) / uRes);
+        int k = int(floor(float(j) * .75)) * 2 + i / 2; cnt[k] += 1.;
+        if (t.a >= .01) { float v = (t.a - .02) / .98; col += t.rgb; b += v; cov += 1.; sv[k] += v; }
+      }
+      if (cov < 2.5) { if (uField < .5) discard; gl_FragColor = field(c, uCell, step(.01, uGap)); return; }
+      col /= cov; b /= cov; cov /= 16.;
+      for (int k = 0; k < 6; k++) { sv[k] /= cnt[k]; top = max(top, sv[k]); }
+      if (uShape > 0.) for (int k = 0; k < 6; k++) sv[k] = pow(sv[k] / max(top, .001), 1. + 2.5 * uShape) * top;
+      vec4 info = texture2D(tInfo, (id + .5) / uRes); float zone = floor(info.r * 3. + .5);
+      float scale = uFill * mix(1., .45 + .9 * b, uVary) * mix(smoothstep(.05, .4, cov), 1., uPlain); /* клетка полного размера уже при 40 % покрытия: в букете точек на клетку меньше, чем на одном цветке, и по лабораторным порогам клетки мельчали и темнели */
+      if (uGap > 0.) scale = min(scale, 1. - uGap / uCell); /* между клетками всегда остаётся линия сетки, иначе светлые клетки срастаются в заливку */
+      vec2 g = (fract(c) - .5) / scale;
+      if (uTurn > .5 && info.a > .5) { vec2 dir = info.gb * 2. - 1.; float an = floor(atan(dir.y, dir.x) / .7854 + .5) * .7854; dir = vec2(cos(an), sin(an)); g = vec2(g.x * dir.y - g.y * dir.x, g.x * dir.x + g.y * dir.y); }
+      g += .5;
+      if (uEdge > 0.) {
+        vec2 o = id + .5;
+        float l = bri(o + vec2(-1., 0.)), rr = bri(o + vec2(1., 0.)), d = bri(o + vec2(0., -1.)), u = bri(o + vec2(0., 1.));
+        float dl = bri(o + vec2(-1., -1.)), dr = bri(o + vec2(1., -1.)), ul = bri(o + vec2(-1., 1.)), ur = bri(o + vec2(1., 1.));
+        vec2 gr = vec2(dr + 2. * rr + ur - dl - 2. * l - ul, ul + 2. * u + ur - dl - 2. * d - dr);
+        if (length(gr) > mix(2.2, .35, uEdge)) {
+          float ang = mod(atan(gr.y, gr.x) + 3.14159, 3.14159) / 3.14159 * 4.;
+          float dir = ang < .5 || ang >= 3.5 ? 0. : ang < 1.5 ? 3. : ang < 2.5 ? 2. : 1.;
+          vec2 e = (fract(c) - .5) / uFill + .5;
+          if (e.x < 0. || e.x > 1. || e.y < 0. || e.y > 1. || texture2D(tStrokes, vec2((dir + e.x) / 4., e.y)).a < .4) discard;
+          gl_FragColor = vec4(mix(col, vec3(1.), max(uPale, .2) * .8), 1.); return;
+        }
+      }
+      vec2 q = abs(fract(c) - .5); vec4 back = vec4(col * uBack, 1.); bool inCell = uBack > 0. && max(q.x, q.y) < .5 * smoothstep(0., .5, cov);
+      if (g.x < 0. || g.x > 1. || g.y < 0. || g.y > 1.) { if (inCell) { gl_FragColor = back; return; } discard; }
+      if (uPlain > .5) { b *= smoothstep(0., .3, cov); col *= mix(1., .95 / max(max(col.r, col.g), max(col.b, .001)), .45); } // тон несёт только вес знака
+      if (uTone > 0.) { col *= mix(1., .8 + .45 * b, uTone); col = mix(col, vec3(1., .95, .84), smoothstep(.72, 1., b) * .55 * uTone); } // знак в тени тусклый, на свету яркий и чуть выцветает в тёплый белый
+      float pick = min(floor(b * uCount), uCount - 1.);
+      if (uTone > 0.) pick = max(pick, floor(uCount * .2)); /* в тени знак и так тусклый: точки и запятые там пропадают совсем, и на цветке остаются чёрные участки */
+      if (uZone > .5 && uCount > 3. && info.a > .5) {
+        float lo = floor(uCount * .45);
+        pick = zone == 1. ? min(floor(b * lo) + 1., lo - 1.) : zone == 0. ? lo + min(floor(b * (uCount - lo)), uCount - lo - 1.) : zone == 2. ? uCount - 1. : lo;
+      }
+      if (uBack > 0. && uCount > 3.) pick = max(pick, 2.);
+      if (uPlain < .5 && cov < .9 && uCount > 2.) pick = uCount - 1. - mod(id.x + id.y, 2.);
+      if (uShape > 0.) {
+        float best = 1e9;
+        for (int i = 0; i < 24; i++) {
+          if (float(i) >= uCount) break;
+          vec3 lo = texture2D(tShape, vec2((float(i) + .5) / uCount, .25)).rgb, hi = texture2D(tShape, vec2((float(i) + .5) / uCount, .75)).rgb;
+          vec3 a1 = vec3(sv[0], sv[1], sv[2]) - lo, a2 = vec3(sv[3], sv[4], sv[5]) - hi; float dist = dot(a1, a1) + dot(a2, a2);
+          if (dist < best) { best = dist; pick = float(i); }
+        }
+      }
+      if (texture2D(uAtlas, vec2((pick + g.x) / uCount, g.y)).a < .4) { if (inCell) { gl_FragColor = back; return; } discard; }
+      gl_FragColor = vec4(mix(col, vec3(1.), uPale * (.3 + .7 * b)), 1.);
+    }`,
+});
+
+// У стилей на сетке экрана поле рисует сам шейдер сетки в пустых клетках; у стилей на поверхности — этот отдельный проход под букетом.
+const envMat = new THREE.ShaderMaterial({
+  uniforms: { ...FU, ...num('uCell', 'uShape') }, depthTest: false, depthWrite: false,
+  vertexShader: `void main() { gl_Position = vec4(position.xy, 0., 1.); }`,
+  fragmentShader: FIELD + `
+    uniform float uCell, uShape;
+    void main() { gl_FragColor = field(gl_FragCoord.xy / uCell, uCell, uShape); }`,
+});
+let field = true; // у снимков в кружки и у сверки с лабораторией поля нет
+const stage = $('stage'), view = $('view'), ctx = view.getContext('2d');
+const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true, powerPreference: 'high-performance' }); // рисует за кадром, на экран кадр собирает холст view
+renderer.setPixelRatio(DPR); renderer.autoClear = false; renderer.setClearColor(0, 0);
+const flowerScene = new THREE.Scene(), gridScene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(28, 1, .1, 60);
+const points = new THREE.Points(new THREE.BufferGeometry(), flowerMat); points.frustumCulled = false; flowerScene.add(points);
+const tri = new THREE.BufferGeometry(); tri.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
+const quad = new THREE.Mesh(tri, gridMat); quad.frustumCulled = false; gridScene.add(quad);
+const envScene = new THREE.Scene(), envQuad = new THREE.Mesh(tri, envMat); envQuad.frustumCulled = false; envScene.add(envQuad);
+function env(cell, sq) { if (!field) return; envMat.uniforms.uCell.value = cell; envMat.uniforms.uShape.value = +!!sq; renderer.render(envScene, camera); }
+const controls = new OrbitControls(camera, stage);
+Object.assign(controls, { enablePan: false, enableZoom: true, enableDamping: true, autoRotate: !calm, autoRotateSpeed: 1.2, minPolarAngle: .2, maxPolarAngle: 2.9 }); // букет вертится во все стороны, кроме самых полюсов, где камера переворачивается
+const FRONT = new THREE.Vector3(0, .26, .966); camera.position.copy(FRONT);
+// добавление цветка не сбрасывает поворот и приближение пользователя; exact: точное направление для снимков в кружки
+let fitDist = 0; // расстояние, с которого букет целиком в кадре; приближение пользователя храним как долю от него
+const frame = (y, dist, exact) => {
+  const off = camera.position.clone().sub(controls.target), zoom = exact || !fitDist ? 1 : Math.min(1.5, Math.max(.3, off.length() / fitDist)), d = dist * 1.036;
+  if (!exact) fitDist = d;
+  controls.minDistance = exact ? 0 : d * .3; controls.maxDistance = exact ? Infinity : d * 1.5;
+  controls.target.set(0, y, 0); camera.position.copy(exact || off.normalize()).multiplyScalar(d * zoom).add(controls.target); controls.update();
+};
+let shot = null; // куда кадр наведён сейчас
+let dirty = true; // dirty: кадр устарел без движения камеры (новый букет, другой стиль, другой размер сцены)
+let COVER_TOP = 0, COVER_BOTTOM = 0, cover = 1; // сколько сцены закрыто сверху и снизу на этом экране: букет стоит посередине свободной части
+const fit = () => {
+  const w = stage.clientWidth, h = stage.clientHeight, low = state === 'build' ? $('sheet') : state === 'gift' || state === 'bloom' ? $('own') : null;
+  COVER_BOTTOM = low ? stage.getBoundingClientRect().bottom - low.getBoundingClientRect().top : 0; COVER_TOP = low ? 84 : 0; FU.uSide.value.set(1, 1);
+  renderer.setSize(w, h, false); view.width = w * DPR; view.height = h * DPR; camera.aspect = w / h; camera.setViewOffset(w, h, 0, -(COVER_TOP - COVER_BOTTOM) / 2, w, h); dirty = true; cover = h / (h - COVER_TOP - COVER_BOTTOM);
+};
+
+const targets = new Map(); // цель рендера на размер сетки
+const BLUR = 'filter' in ctx, SHRINK = BLUR ? 4 : 14; // Safari не умеет filter у холста: насыщенность там даёт css, свечение размывается уменьшением
+const glowC = document.createElement('canvas'), gx = glowC.getContext('2d');
+const show = () => { flowerMat.uniformsNeedUpdate = true; renderer.render(flowerScene, camera); }; // иначе three не перечитает uniforms у материала, который рисуется дважды подряд
+let total = 0;
+// Один кадр варианта v, как draw в лаборатории. fd: расстояние, с которого предмет целиком в кадре, по нему размер знака приводится к лабораторному.
+function draw(v, fd = fitDist) {
+  const a = atlas(v.chars), fu = flowerMat.uniforms, gu = gridMat.uniforms, flat = v.mode === '2d', W = view.width / DPR, H = view.height / DPR, geo = points.geometry;
+  // В лаборатории единица модели занимает 62.5 точки экрана, камера стоит на 15.4. Здесь цветок мельче, и знак уменьшается вместе с ним,
+  // чтобы на цветок приходилось столько же знаков, сколько там. Но не мельче читаемого: клетка сетки экрана от 3 точек экрана, знак на поверхности от 4, у букв и значков свой cell: мельче 7 их не разобрать, остаётся муар.
+  const unit = H / (2 * Math.tan(14 * Math.PI / 180) * fd), base = flat ? 14 - v.density * .11 : v.size, least = (v.cell || (flat ? 3 : 4)) / base, FINE = Math.max(least, unit * SCALE / 62.5) /* сверху не ограничиваем: на большом экране клетка 3 точки сливается в гладкую заливку */, hole = Math.min(2, (100000 / per) ** .35), K = fd / 15.4 * FINE * hole, G = 62.5 * FINE / unit;
+  fu.uAtlas.value = a.tex; fu.uCount.value = a.count; fu.uVary.value = v.vary; fu.uSolid.value = +flat; fu.uTurn.value = 0; fu.uZone.value = 0; fu.uDim.value = 1;
+  fu.uContrast.value = v.contrast; fu.uGain.value = v.gain; fu.uFloor.value = v.floor; fu.uWhite.value = v.white; fu.uPale.value = v.pale; fu.uRim.value = v.rim;
+  if (!BLUR) view.style.filter = `saturate(${v.sat})`;
+  ctx.globalCompositeOperation = 'source-over'; ctx.filter = 'none'; ctx.clearRect(0, 0, view.width, view.height);
+  FU.uView.value.set(view.width, view.height); FU.uRise.value = COVER_BOTTOM * DPR / view.height + .18;
+  if (v.under > 0) { // подложка: сам цветок сплошным цветом под знаками
+    fu.uSolid.value = 2; fu.uGrid.value = 0; fu.uSize.value = 3.4 * DPR * K; geo.setDrawRange(0, total);
+    fu.uFloor.value = .3; fu.uWhite.value = 0; fu.uContrast.value = 1; fu.uGain.value = 1.15;
+    renderer.setRenderTarget(null); renderer.clear(); show();
+    ctx.globalAlpha = v.under; ctx.filter = `blur(${v.underBlur * DPR}px) saturate(${v.sat * 1.2})`; ctx.drawImage(renderer.domElement, 0, 0); ctx.globalAlpha = 1;
+    fu.uSolid.value = +flat; fu.uContrast.value = v.contrast; fu.uGain.value = v.gain; fu.uFloor.value = v.floor; fu.uWhite.value = v.white;
+  }
+  if (flat) {
+    const multi = a.count > 1, raw = (14 - v.density * .11) * DPR * FINE, cell = multi ? raw : Math.round(raw) /* у точек и пикселей дробная клетка даёт полосы; буквам округление не нужно и сдвигает сетку относительно лабораторной */, cols = Math.ceil(W * DPR / cell), rows = Math.ceil(H * DPR / cell), key = cols + 'x' + rows;
+    if (!targets.has(key)) targets.set(key, new THREE.WebGLRenderTarget(cols * 4, rows * 4, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }));
+    const rt = targets.get(key);
+    fu.uGrid.value = 0; fu.uSize.value = Math.min(Math.max(1.5, 3.4 * cols * 4 / W) * K / FINE, 5 * fd / 16); /* мазок не шире клетки с четвертью: когда на цветок мало точек, мазок раздувался на две-три клетки, и рисунок складывался из больших одноцветных квадратов */ geo.setDrawRange(0, total);
+    renderer.setRenderTarget(rt); renderer.clear(); show();
+    const want = v.flow > 0 || (v.zone > 0 && multi);
+    if (want) { // вторая заготовка по клетке на тексель: зона растения и направление поверхности
+      if (!targets.has('i' + key)) targets.set('i' + key, new THREE.WebGLRenderTarget(cols, rows, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }));
+      const info = targets.get('i' + key); fu.uSolid.value = 3; fu.uSize.value = 1.6 * K / FINE;
+      renderer.setRenderTarget(info); renderer.clear(); show(); gu.tInfo.value = info.texture; fu.uSolid.value = 1;
+    }
+    gu.uZone.value = want ? v.zone : 0; gu.uTurn.value = want && v.flow > 0 && multi ? 1 : 0;
+    renderer.setRenderTarget(null); renderer.clear(); gu.uField.value = +field;
+    gu.tLow.value = rt.texture; gu.uAtlas.value = a.tex; gu.uRes.value.set(cols, rows); gu.uCell.value = cell; gu.uCount.value = a.count; gu.uPlain.value = v.plain; gu.uTone.value = v.tone; gu.uGap.value = v.chars === 'px' ? .7 : 0; /* линия сетки только у пикселей: точкам она срезала размер, и они тускнели */ gu.uFill.value = v.size / 6; gu.uVary.value = v.vary; gu.uPale.value = v.pale; gu.uBack.value = v.back; gu.uShape.value = multi ? v.shape : 0; gu.uEdge.value = multi ? v.edge : 0; gu.tShape.value = a.shape;
+    renderer.render(gridScene, camera);
+  } else {
+    const tight = v.grid && a.count > 1 ? .86 : 1; /* у букв шаг решётки чуть меньше клетки знака: по бокам буквы пустое поле */
+    fu.uGrid.value = v.size * v.grid / 60 * G * tight; fu.uSize.value = v.size * DPR * (v.grid ? K / hole : K); fu.uZone.value = v.zone; fu.uTight.value = tight;
+    geo.setDrawRange(0, fu.uEnv.value ? total : Math.round(total * (100000 / 1500) ** (v.density / 100 - 1))); // плотность рисует первые точки массива, поэтому они перемешаны
+    if (v.grid && a.count > 1) {
+      const key = 'id' + view.width + 'x' + view.height;
+      if (!targets.has(key)) targets.set(key, new THREE.WebGLRenderTarget(view.width, view.height, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }));
+      fu.uSolid.value = 4; renderer.setRenderTarget(targets.get(key)); renderer.clear(); show();
+      fu.uSolid.value = 0; fu.tId.value = targets.get(key).texture; fu.uPick.value = 1; renderer.setRenderTarget(null); renderer.clear(); env(5 * DPR); show(); fu.uPick.value = 0; fu.tId.value = null;
+    } else { renderer.setRenderTarget(null); renderer.clear(); env(5 * DPR, v.chars === 'px'); show(); }
+  }
+  if (v.glow > 0) { // свечение размываем на холсте в четверть размера: само размытие съедает мелкие детали, а считать его в полном размере дорого
+    const gw = Math.ceil(view.width / SHRINK), gh = Math.ceil(view.height / SHRINK); if (glowC.width !== gw || glowC.height !== gh) { glowC.width = gw; glowC.height = gh; }
+    gx.clearRect(0, 0, gw, gh); gx.filter = `blur(${v.glowR * DPR / 4}px) saturate(${v.sat * 1.25})`; gx.drawImage(renderer.domElement, 0, 0, gw, gh);
+    ctx.globalCompositeOperation = 'lighter'; ctx.filter = 'none'; ctx.globalAlpha = Math.min(1, v.glow * 2.08); ctx.drawImage(glowC, 0, 0, view.width, view.height); ctx.globalAlpha = 1;
+  }
+  ctx.globalCompositeOperation = 'source-over'; ctx.filter = `saturate(${v.sat})`; ctx.drawImage(renderer.domElement, 0, 0);
+}
+
+// per: сколько точек модели берём на стебель. Один цветок получает все 100 тысяч, как в лаборатории, большой букет делит общий запас.
+let per = 9000;
+const BUDGET = matchMedia('(pointer: coarse)').matches ? 260000 : 480000, N = 24; // точек на букет; чисел на точку
+const files = new Map();
+// Букет в ссылке: цифра стиля, пары «растение, цвет», дефис, записка. Telegram пропускает 512 знаков, поэтому кириллица идёт одним байтом, прочее (эмодзи, тире) тремя.
+const NOTE_BYTES = 360;
+const pack = t => { const b = []; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); if (c < 128) b.push(c); else if (c >= 0x400 && c < 0x460) b.push(c - 0x400 + 128); else b.push(255, c >> 8, c & 255); } return b; };
+const unpack = t => { try { const b = Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), ch => ch.charCodeAt(0)); let s = ''; for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i] < 128 ? b[i] : b[i] < 255 ? b[i] - 128 + 0x400 : b[++i] << 8 | b[++i]); return s.slice(0, 280); } catch { return ''; } };
+const encode = () => `${look}${stems.map(st => st.join('')).join('')}-${btoa(String.fromCharCode(...pack(note.value.trim()))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`;
+const decode = c => { const m = c?.match(/^(\d)((?:\d\d)*)-([\w-]*)$/); return m && { look: +m[1] in VARIANTS ? +m[1] : 5, stems: (m[2].match(/\d\d/g) || []).map(x => [+x[0], +x[1]]).filter(([a, b]) => a < PLANTS.length && b < TONES.length).slice(0, MAX_STEMS), text: unpack(m[3]) }; };
+const got = decode(code), MAKER = !got?.stems.length, draft = MAKER ? decode(localStorage.getItem('draft')) : null;
+// сжатые файлы из pack-points.mjs, 12 байт на точку; разворачиваем в те же 8 чисел, что в файлах лаборатории
+async function grow(pl) {
+  const res = await fetch(`models/${pl.file}.q.bin`); if (!res.ok) throw Error(res.status);
+  const q = new DataView(await res.arrayBuffer()), n = q.byteLength / 12, d = new Float32Array(n * 8);
+  for (let i = 0; i < n; i++) { const o = i * 8, b = i * 12;
+    for (let k = 0; k < 3; k++) { d[o + k] = q.getInt16(b + k * 2, true) / 32767 * 8; d[o + 3 + k] = q.getInt8(b + 6 + k) / 127; }
+    d[o + 6] = q.getUint8(b + 9); d[o + 7] = q.getUint8(b + 10) / 255; }
+  // низ соцветия у каждого растения свой: ниже него стебель вытягиваем, выше не трогаем, иначе нижние лепестки отрываются
+  pl.yb = 9; for (let i = 0; i < d.length; i += 8) if (d[i + 6] === 0 && d[i + 1] < pl.yb && !(d[i + 1] < pl.trim)) pl.yb = d[i + 1];
+  pl.s = HEAD / (pl.yb * STRETCH + pl.headY - pl.yb);
+  pl.axis ||= y => { const t = y / pl.yb; return [pl.base[0] + (pl.top[0] - pl.base[0]) * t, pl.base[1] + (pl.top[1] - pl.base[1]) * t]; };
+  files.set(pl.file, d);
+  // Шар вокруг соцветия (прямой стебель обычной длины): по шарам бутоны разводятся, чтобы не входить друг в друга.
+  const h = []; stem(pl, null, 0, 0, STRETCH, h, true);
+  const m = h.length / 3, c = [0, 1, 2].map(k => h.reduce((sum, v, i) => i % 3 === k ? sum + v : sum, 0) / m);
+  pl.r = Array.from({ length: m }, (_, i) => Math.hypot(h[i * 3] - c[0], h[i * 3 + 1] - c[1], h[i * 3 + 2] - c[2])).sort((a, b) => a - b)[Math.floor(m * .93)]; pl.c = c;
+}
+
+const SCALE = 0.347; // во сколько раз цветок в букете в среднем меньше лабораторного
+const tilt = (pl, theta) => pl.face ? Math.min(pl.face, theta + .45) : 0;
+const turner = (phi, theta) => { const cp = Math.cos(phi), sp = Math.sin(phi), ct = Math.cos(theta), st = Math.sin(theta);
+  // растение сначала поворачивается лицом (+z) наружу по азимуту, потом наклоняется туда же
+  return (x, y, z) => { const a2 = z * ct + y * st, y2 = y * ct - z * st; return [a2 * sp + x * cp, y2, a2 * cp - x * sp]; }; };
+// поворот оттенка на a радиан вокруг серой оси: яркость остаётся, цвет уходит к соседнему
+const hue = (r, g, b, a) => { const c = Math.cos(a), k = (1 - c) / 3, w = Math.sin(a) * .57735;
+  return [Math.max(0, r * (c + k) + g * (k - w) + b * (k + w)), Math.max(0, r * (k + w) + g * (c + k) + b * (k - w)), Math.max(0, r * (k - w) + g * (k + w) + b * (c + k))]; };
+const rgb = c => c.map(x => x / 255), blend = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
+// Точки одного стебля. Стебель выпрямлен и вытянут в stretch раз (соцветие при этом не меняется), растение повёрнуто по азимуту phi
+// и наклонено от оси букета на theta вокруг точки перевязки. out получает по 24 числа на точку: место, нормаль, часть, тень, цвет на свету, цвет в тени, центр соцветия, прежнее место, цвет бумаги и очередь вылета из записки.
+// headOnly: только места точек соцветия, для замера.
+// prev: откуда стебель приезжает при перестройке букета. Прежнее место { phi, theta, stretch }, 'new' для только что добавленного (растёт из середины букета), без значения точка стоит на месте.
+function stem(pl, tone, phi, theta, stretch, out, headOnly, others = [], prev) { // others: шары чужих соцветий [{ c, r }]
+  const d = files.get(pl.file), yb = pl.yb, s = pl.s, turn = spot(pl, phi, theta), up = pl.c && !pl.cut ? tilt(pl, theta) : 0, cu = Math.cos(up), su = Math.sin(up), y0 = yb * stretch * s - BIND;
+  const hc = headOnly ? null : headAt(pl, phi, theta, stretch), hd = pl.hd || [0, pl.headY, 0], seed = phi * 3, own = .93 + .07 * Math.cos(phi * 5.3); // hd: центр соцветия в модели, как в лаборатории // own: стебли одного цвета чуть разной яркости
+  // цвета частей как в лаборатории: зелень, тычинки и сердцевина свои, лепесток от выбранного цвета
+  const cols = headOnly ? null : [[tone.petal, tone.deep], [[88, 150, 86], [16, 58, 42]], [[238, 184, 78], [150, 76, 14]], pl.core || [blend(tone.deep, [20, 10, 20], .3), blend(tone.deep, [8, 4, 10], .75)]].map(p => [...rgb(p[0]), ...rgb(p[1])]);
+  // в жизни два цветка одного сорта разного оттенка: каждому стеблю свой сдвиг, лепесткам до 12°, зелени до 7°. У сверки с лабораторией (цвет без имени) сдвига нет.
+  if (cols && tone.name) [[0, .21 * Math.sin(phi * 7.1)], [1, .12 * Math.sin(phi * 4.3 + .4)]].forEach(([k, a]) => { const c = cols[k]; cols[k] = [...hue(c[0], c[1], c[2], a), ...hue(c[3], c[4], c[5], a)]; });
+  const was = prev && prev !== 'new' && (() => {
+    const t2 = spot(pl, prev.phi, prev.theta), u2 = pl.cut ? 0 : tilt(pl, prev.theta), c2 = Math.cos(u2), s2 = Math.sin(u2), y2 = yb * prev.stretch * s - BIND;
+    return (fx, fy, fz, head) => {
+      const y = (head ? yb * prev.stretch + (fy - yb) : fy * prev.stretch) * s - BIND, k = head ? s * pl.size : s; let ly = head ? y2 + (y - y2) * pl.size : y, lz = fz * k;
+      if (u2 && head) { const dy = ly - y2; ly = y2 + dy * c2 + lz * s2; lz = lz * c2 - dy * s2; }
+      return t2(fx * k, ly, lz);
+    };
+  })();
+  const keepLeaves = Math.abs(Math.sin(phi * 12.9898 + 1.7) * 43758.5453) % 1 < .55, lift = .55 + .45 * (Math.abs(Math.sin(phi * 78.233 + .3) * 43758.5453) % 1);
+  for (let i = 0, end = Math.min(d.length, per * 8 * 3); i < end; i += 8) {
+    let part = d[i + 6]; const fy = d[i + 1], head = pl.cut ? true : fy >= yb && !(part === 1 && pl.green === 'leaf'); // у кактуса без стебля весь шар — соцветие: иначе низ тела сжимается вместе с длиной стебля
+    if (pl.cut && fy < pl.cut) continue; // у круглого кактуса ствола нет: шпажку из модели не рисуем
+    if (i >= per * 8 && (part !== 1 || head)) continue; // стебель тонкий и вытянут, поэтому зелени под соцветием берём втрое больше точек, иначе он рассыпается
+    const ax = pl.axis(Math.min(fy, yb)), fx = d[i] - ax[0], fz = d[i + 2] - ax[1];
+    if (part === 0 && fy < pl.trim) continue;
+    if (headOnly && (part === 1 || !head)) continue;
+    if (part === 1 && head && Math.hypot(fx, fz) > pl.neck) continue; // у подсолнуха лист на высоте соцветия ложился поверх лепестков
+    // Зелень на высоте соцветия, но в стороне от оси стебля: у розы, мака и лотоса это листья, они поворачиваются вместе с соцветием и ложатся на лепестки, их снимаем;
+    // у чертополоха и кактуса это обёртка бутона, её красим в цвет цветка. Иначе снизу бутон выглядит зелёным.
+    if (part === 1 && head && Math.hypot(fx, fz) > .12 && tone.name && pl.rank < 3 && !pl.green) { /* у мака зелень на этой высоте не листья, а изогнутая шейка стебля под бутоном: без неё бутон висит в воздухе */ /* у кактуса зелёное тело и есть растение, его не трогаем */ if (pl.rank < 2) continue; part = 0; } // сдвиг к оси выпрямляет стебель: низ и верх встают на одну вертикаль
+    const gy = others.length && part === 1 && !head && pl.rank < 3 ? yb * (Math.max(fy, 0) / yb) ** lift : fy; /* в букете зелень сдвигается вдоль стебля, у каждого стебля по-своему: иначе листья одного сорта стоят на одной высоте, как под линейку */
+    const y = (head ? yb * stretch + (fy - yb) : gy * stretch) * s - BIND, k = head ? s * pl.size : s; // у стебля длина, у соцветия размер
+    if (y < 0 && part === 1 && !pl.cut && Math.hypot(fx, fz) > .22 && tone.name) continue; // листья ниже перевязки сняты, как у флористов
+    let lx = fx * k, ly = head ? y0 + (y - y0) * pl.size : y, lz = fz * k, n = [d[i + 3], d[i + 4], d[i + 5]]; // соцветие меняет размер от своего низа, без разрыва со стеблем
+    if (up && head) { // плоское соцветие, которое в модели смотрит вбок, запрокидываем вокруг верха стебля: иначе после наклона оно глядит в пол
+      // шейка стебля под соцветием гнётся постепенно: если поворачивать её целиком вместе с соцветием, стебель ломается углом у его начала
+      const k = d[i + 6] === 1 ? Math.min(1, (fy - yb) / Math.max(.01, hd[1] - yb)) ** 2 : 1, /* в квадрате: низ шейки продолжает линию стебля, изгиб уходит под бутон. При ровном нарастании стебель на глазах ломался углом сразу над вытянутой частью */ cu = Math.cos(up * k), su = Math.sin(up * k);
+      const dy = ly - y0; ly = y0 + dy * cu + lz * su; lz = lz * cu - dy * su; n = [n[0], n[1] * cu + n[2] * su, n[2] * cu - n[1] * su];
+    }
+    const p = turn(lx, ly, lz);
+    if (headOnly) { out.push(p[0], p[1] + BIND, p[2]); continue; }
+    // чужой стебель или лист, попавший внутрь соцветия, не рисуем: иначе зелень проступает сквозь лепестки
+    // В букете флорист оставляет часть листьев для красоты: держим их примерно на каждом втором стебле и не выше четырёх пятых стебля. Под самыми бутонами листья ложатся на чужие лепестки, и снизу цветы выглядят закрашенными зелёным.
+    if (others.length && part === 1 && !head && Math.hypot(fx, fz) > .22 && pl.rank < 3 && (!keepLeaves || (gy > yb * .8 && pl.green !== 'leaf'))) continue; /* у тюльпана лист один, длинный и идёт вдоль стебля до бутона: обрезка по высоте срезает его ровной линией */
+    if (part === 1 && !pl.cut && others.some(q => (p[0] - q.c[0]) ** 2 + (p[1] + BIND - q.c[1]) ** 2 + (p[2] - q.c[2]) ** 2 < q.r * q.r || (q.low && p[1] + BIND < q.c[1]))) continue; /* стебель, вошедший в кактус, из него снизу не выходит */
+    const nr = pl.cut ? n : turn(n[0], n[1], n[2]), c = cols[part]; let l0 = c[0], l1 = c[1], l2 = c[2], sh = d[i + 7];
+    // живой цвет вместо ровной заливки: пятна по объёму, у каждого стебля свои
+    // формулы те же, что в шейдере лаборатории, по координатам модели: одиночный цветок красится точно как там
+    const nz = Math.sin(d[i] * 5.1 + fy * 3.7 + seed) * Math.sin(d[i + 2] * 4.3 - fy * 2.9 + seed * 1.7);
+    if (part === 0) { // лепесток у основания темнее и гуще, к краю светлеет; глубина соцветия в тени
+      const t = Math.min(1, Math.hypot(d[i] - hd[0], fy - hd[1], d[i + 2] - hd[2]) / 1.25), w = Math.min(1, Math.max(0, .3 + .7 * t + .22 * nz)) * own;
+      l0 = c[3] + (c[0] - c[3]) * w; l1 = c[4] + (c[1] - c[4]) * w; l2 = c[5] + (c[2] - c[5]) * w; sh *= .6 + .4 * t;
+      if (tone.name) [l0, l1, l2] = hue(l0, l1, l2, .13 * nz + .18 * (t - .5)); // и внутри цветка оттенок гуляет: пятнами и от основания лепестка к краю
+    } else if (part === 1) { // зелень темнеет книзу и гуляет между желтоватой и сизой
+      const h = .72 + .28 * Math.min(1, fy / hd[1]), a = Math.max(0, nz) * .4, b = Math.max(0, -nz) * .4, k0 = 1 - a - b;
+      l0 = (c[0] * k0 + .62 * a + .16 * b) * h; l1 = (c[1] * k0 + .68 * a + .42 * b) * h; l2 = (c[2] * k0 + .26 * a + .36 * b) * h;
+    }
+    const f = was ? was(fx, fy, fz, head) : prev ? [p[0] * .3, p[1] * .3 - .5, p[2] * .3] : p;
+    out.push(p[0], p[1] + BIND, p[2], nr[0], nr[1], nr[2], part, sh, l0, l1, l2, c[3], c[4], c[5], hc[0], hc[1], hc[2], f[0], f[1] + BIND, f[2], 0, 0, 0, 0); // без разворота массивов: точек сотни тысяч
+  }
+}
+// Кактус без стебля не наклоняется вместе с букетом: стоит ровно внизу, а «наклон» раскладки для него — расстояние от середины, так кактусы встают кучкой рядом друг с другом.
+function spot(pl, phi, theta) { return pl.cut ? (x, y, z) => [x + Math.cos(phi) * theta * .9, y, z + Math.sin(phi) * theta * .9] : turner(phi, theta); }
+function headAt(pl, phi, theta, stretch) {
+  const up = pl.cut ? 0 : tilt(pl, theta), y0 = pl.yb * stretch * pl.s - BIND, dy = pl.c[1] + pl.yb * pl.s * (stretch - STRETCH) - BIND - y0, dz = pl.c[2];
+  const p = spot(pl, phi, theta)(pl.c[0], y0 + dy * Math.cos(up) + dz * Math.sin(up), dz * Math.cos(up) - dy * Math.sin(up)); return [p[0], p[1] + BIND, p[2]];
+}
+// Каждому стеблю ищем место как можно ближе к центру, где его бутон никого не задевает. Шары бутонов сближаем на седьмую часть: бутон не шар, и при полном зазоре букет рассыпается. Не поместились в купол — удлиняем все стебли и пробуем снова.
+function layout(plants) {
+  for (let grow = 1; ; grow *= 1.06) {
+    const placed = [];
+    if (plants.every((pl, i) => {
+      // кактус без стебля стоит внизу у перевязки (low вместо обычной длины стебля); несколько кактусов расходятся вокруг неё, поэтому наклон им разрешён больше
+      for (let theta = 0; theta <= (pl.low ? 1.5 : MAX_LEAN); theta += .05) for (let j = 0; j < (theta ? 24 : 1); j++) {
+        const phi = i * 2.39996 + j * .2618, stretch = (pl.low || STRETCH * grow) * (1.06 - .14 * theta / MAX_LEAN), c = headAt(pl, phi, theta, stretch);
+        if (placed.every(q => Math.hypot(c[0] - q.c[0], c[1] - q.c[1], c[2] - q.c[2]) >= (pl.r + q.r) * .86)) return placed.push({ phi, theta, stretch, c, r: pl.r, low: pl.low });
+      }
+      if (pl.low) { const phi = i * 2.39996, stretch = pl.low; return placed.push({ phi, theta: 1.5, stretch, c: headAt(pl, phi, 1.5, stretch), r: pl.r, low: pl.low }); } // кактусу у перевязки тесно всегда: из-за него стебли остальным не удлиняем
+    })) return placed;
+  }
+}
+// Точки уходят в рендер перемешанными: плотность варианта рисует только начало массива.
+function load(rec, mix = true) { // mix: один стебель не перемешиваем, файл уже перемешан, и кадр совпадает с лабораторным точка в точку
+  const n = rec.length / N, data = new Float32Array(rec.length), order = Uint32Array.from({ length: n }, (_, i) => i);
+  if (mix) for (let i = n - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0, t = order[i]; order[i] = order[j]; order[j] = t; }
+  for (let i = 0; i < n; i++) for (let k = 0; k < N; k++) data[i * N + k] = rec[order[i] * N + k];
+  const g = new THREE.BufferGeometry(), ib = new THREE.InterleavedBuffer(data, N);
+  [['position', 3, 0], ['normal', 3, 3], ['part', 1, 6], ['shade', 1, 7], ['lit', 3, 8], ['deep', 3, 11], ['hc', 3, 14], ['from', 3, 17], ['skin', 4, 20]].forEach(([k, size, o]) => g.setAttribute(k, new THREE.InterleavedBufferAttribute(ib, size, o)));
+  points.geometry.dispose(); points.geometry = g; total = n; dirty = true;
+}
+
+let stems = [], sel = 0, tone = 0, look = 5, preview = false; // стебель: [растение, цвет]
+const spotOf = new Map(); // стебель → его место в прошлой сборке: оттуда он плавно переезжает
+let move = null; // идущий переезд: { t0, y0, d0, y1, top, wide }, кадр отъезжает вместе с цветами
+const main = document.querySelector('main'), paper = $('paper'), note = $('note'), U = flowerMat.uniforms, WHITE = [255, 255, 255];
+const avg = k => { const src = stems.length ? stems.map(st => TONES[st[1]]) : [{ petal: [150, 150, 158], deep: [70, 70, 76] }]; return [0, 1, 2].map(i => src.reduce((sum, t) => sum + t[k][i], 0) / src.length); };
+
+const tweens = new Set(), inOut = t => t < .5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2;
+const tween = (ms, fn, ease = inOut) => new Promise(done => tweens.add({ t0: performance.now(), ms: calm ? 1 : ms, fn, ease, done }));
+const wait = ms => tween(ms, () => {});
+const pump = now => { for (const w of tweens) { const t = Math.min(1, Math.max(0, (now - w.t0) / w.ms)); w.fn(w.ease(t)); dirty = true; if (t === 1) { tweens.delete(w); w.done(); } } };
+
+// Звуки синтезируются на месте, без файлов: шорох бумаги из шума, ноты из двух синусоид. Пентатоника: в любом порядке звучит складно.
+let ac = null, out, muted = localStorage.getItem('muted') === '1';
+const noise = (sec, fn) => { const b = ac.createBuffer(1, sec * ac.sampleRate, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = fn(i / d.length); return b; };
+function audio() {
+  if (muted) return false;
+  if (!ac) {
+    ac = new AudioContext(); out = ac.createGain(); out.gain.value = .9; out.connect(ac.destination);
+    const room = ac.createConvolver(), wet = ac.createGain(); room.buffer = noise(1.8, t => (Math.random() * 2 - 1) * (1 - t) ** 4); wet.gain.value = .35; out.connect(room).connect(wet).connect(ac.destination);
+    let grain = 0; ac.air = noise(2, () => Math.random() * 2 - 1); ac.paper = noise(2, () => { grain = Math.random() < .0015 ? Math.random() : grain * .9965; return (Math.random() * 2 - 1) * grain * 1.6; }); // бумага шуршит отдельными щелчками, а не ровным шумом
+  }
+  ac.resume(); return true;
+}
+function chime(i, at = 0, vol = 1) {
+  if (!audio()) return;
+  const t = ac.currentTime + at, k = i + 5, f = 220 * 2 ** ([0, 2, 4, 7, 9][k % 5] / 12 + Math.floor(k / 5) - .5);
+  [[f, .22, 1.3], [f * 4, .035, .25]].forEach(([hz, v, len]) => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = hz; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * vol, t + .006); g.gain.exponentialRampToValueAtTime(.0001, t + len); o.connect(g).connect(out); o.start(t); o.stop(t + len); });
+}
+function rustle(len, from, to, vol, at = 0, paper) {
+  if (!len || !audio()) return;
+  const t = ac.currentTime + at, n = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); n.buffer = paper ? ac.paper : ac.air; n.loop = true; b.type = 'bandpass'; b.Q.value = .8;
+  b.frequency.setValueAtTime(from, t); b.frequency.exponentialRampToValueAtTime(to, t + len); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * (paper ? 1 : .9), t + len * .35); g.gain.linearRampToValueAtTime(0, t + len);
+  n.connect(b).connect(g).connect(out); n.start(t, Math.random()); n.stop(t + len);
+}
+const hush = () => { ac?.close(); ac = null; };
+
+function go(s) {
+  state = main.dataset.s = s; main.classList.remove('looks'); $('style').setAttribute('aria-pressed', false); $('mail').setAttribute('aria-pressed', false);
+  main.classList.toggle('dim', s === 'note');
+  document.querySelectorAll('[data-on]').forEach(el => el.classList.toggle('off', !el.dataset.on.split(' ').includes(s)));
+  const back = s === 'note' || preview; if (TG?.isVersionAtLeast('6.1')) { TG.BackButton[back ? 'show' : 'hide'](); $('back').hidden = true; } else if (!back) $('back').classList.add('off');
+  $('undo').classList.toggle('off', s !== 'build' || !stems.length); $('style').classList.toggle('off', s !== 'build' || !stems.length);
+  $('phrase').classList.toggle('off', s !== 'letter' && (s !== 'build' || stems.length > 0));
+  note.readOnly = s !== 'note'; count(); $('mail').hidden = !note.value.trim(); $('own').textContent = preview ? 'Вернуться' : 'Собрать свой букет';
+  controls.enabled = s === 'build' || s === 'gift'; controls.autoRotate = !calm && controls.enabled;
+  if (s !== 'note') { fit(); paint(); }
+}
+
+// Фон в цвет букета, как на главном экране Менди; у пустого букета нейтральный.
+function paint() {
+  const hue = avg('deep'), petal = avg('petal'), top = blend(hue, [10, 10, 12], .88), bottom = blend(hue, [20, 20, 23], .76), glow = blend(bottom, petal, .3), css = c => c.map(Math.round).join();
+  const m = main.getBoundingClientRect(), gy = (COVER_TOP + (m.height - COVER_TOP - COVER_BOTTOM) / 2) / m.height * 100, k = stems.length ? 1 : .45;
+  const blob = (x, y, w, h, c, a) => `radial-gradient(${w}% ${h}% at ${x}% ${y}%, rgba(${css(c)}, ${a}) 0%, transparent 70%)`, set = (name, v) => main.style.setProperty(name, v);
+  set('--scene', [blob(2, 48, 85, 40, blend(top, glow, .7), .5), blob(98, 58, 90, 46, blend(bottom, glow, .6), .55), blob(94, 4, 80, 36, blend(bottom, [0, 0, 0], .5), .6)].join() + `, radial-gradient(ellipse 300px 320px at 50% ${gy}%, rgba(${css(glow)}, ${.7 * k}) 0%, rgba(${css(glow)}, ${.38 * k}) 38%, rgba(${css(glow)}, ${.12 * k}) 68%, rgba(${css(glow)}, 0) 100%), linear-gradient(rgb(${css(top)}), rgb(${css(bottom)}))`);
+  set('--edge', `rgba(${css(blend(petal, WHITE, .3))}, .3)`); set('--accent', `rgb(${css(blend(petal, WHITE, .4))})`);
+  set('--paper', `rgb(${css(sheetColor())})`); set('--ink', `rgb(${css(inkColor())})`);
+  FU.uTint.value.set(...blend(bottom, WHITE, .2).map(x => x / 255)); dirty = true;
+}
+const sheetColor = () => blend(avg('petal'), WHITE, .84), inkColor = () => blend(avg('deep'), [24, 22, 28], .55);
+
+// Расстояние, с которого букет виден целиком: по высоте свободной части сцены и по ширине экрана.
+const TAN = Math.tan(14 * Math.PI / 180);
+const distOf = q => Math.max((.6 + 2.25 * q.top) * cover, q.wide * (1 / (TAN * camera.aspect) + .5));
+function gather() {
+  const rec = [], ends = [], n = stems.length; per = Math.min(100000, BUDGET / Math.max(n, 1) | 0);
+  // крупные цветы в центр, мелкие наружу; внутри одного вида порядок как добавляли
+  const order = stems.map((st, i) => [PLANTS[st[0]].rank, i, st]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const spots = layout(order.map(o => PLANTS[o[2][0]]));
+  order.forEach(([, , st], i) => { stem(PLANTS[st[0]], TONES[st[1]], spots[i].phi, spots[i].theta, spots[i].stretch, rec, false, spots.filter((_, j) => j !== i), spotOf.get(st) || 'new'); spotOf.set(st, spots[i]); ends.push(rec.length / N); });
+  const top = Math.max(2.6, ...spots.map(q => q.c[1] + q.r)), wide = Math.max(0, ...spots.map(q => Math.hypot(q.c[0], q.c[2]) + q.r));
+  return { rec, ends, order, top, wide, y1: top / 2 };
+}
+function still() { U.uEnv.value = U.uWave.value = 0; U.uMove.value = 1; U.uSpin.value = U.uBurst.value = points.rotation.x = points.rotation.y = points.position.y = 0; }
+function build() {
+  still(); const { rec, ...q } = gather(), was = shot;
+  load(rec, stems.length > 1); move = { t0: performance.now(), y0: was ? was.y1 : q.y1, d0: was ? distOf(was) : distOf(q), ...q }; shot = q; step();
+  $('write').disabled = !stems.length; paint(); save();
+}
+// Как в ролике-образце: новый цветок поднимается из середины букета с лёгким перелётом, остальные разъезжаются, кадр отъезжает без рывка.
+function step() {
+  if (!move) return;
+  const t = Math.min(1, (performance.now() - move.t0) / 600), u = t - 1, e = calm ? 1 : 1 + 2.2 * u * u * u + 1.2 * u * u, z = Math.min(e, 1);
+  U.uMove.value = e; frame(move.y0 + (move.y1 - move.y0) * z, move.d0 + (distOf(move) - move.d0) * z); dirty = true;
+  if (t === 1 || e === 1) move = null;
+}
+
+// Место точки экрана в сцене: на плоскости лицом к камере, на near ближе середины кадра.
+function onScreen(rect, near) {
+  camera.updateMatrixWorld(); const s = stage.getBoundingClientRect(), dir = camera.position.clone().sub(controls.target).normalize();
+  const z = controls.target.clone().addScaledVector(dir, near).project(camera).z, at = (x, y) => new THREE.Vector3((x - s.left) / s.width * 2 - 1, 1 - (y - s.top) / s.height * 2, z).unproject(camera);
+  const o = at(rect.left, rect.top), a = at(rect.right, rect.top).sub(o), b = at(rect.left, rect.bottom).sub(o);
+  return (u, v) => [o.x + a.x * u + b.x * v, o.y + a.y * u + b.y * v, o.z + a.z * u + b.z * v];
+}
+// Записка картинкой: по ней точки узнают цвет бумаги и букв.
+function printed() {
+  const w = paper.clientWidth, h = paper.clientHeight, c = document.createElement('canvas'), x = c.getContext('2d'), st = getComputedStyle(note), lh = parseFloat(st.lineHeight), rgbs = a => `rgb(${a.map(Math.round).join()})`;
+  c.width = w * 2; c.height = h * 2; x.scale(2, 2); x.fillStyle = rgbs(sheetColor()); x.fillRect(0, 0, w, h);
+  x.fillStyle = rgbs(inkColor()); x.font = `500 ${st.fontSize} Onest, system-ui, sans-serif`; x.letterSpacing = st.letterSpacing; x.textBaseline = 'middle';
+  let y = 28 + lh / 2 - note.scrollTop; const put = s => { if (y > 20 && y < h - 20) x.fillText(s, 28, y); y += lh; };
+  for (const para of note.value.split('\n')) { let line = ''; for (const word of para.split(' ')) { const next = line ? line + ' ' + word : word; if (line && x.measureText(next).width > w - 56) { put(line); line = word; } else line = next; } put(line); }
+  const px = x.getImageData(0, 0, c.width, c.height).data;
+  return (u, v) => { const o = (Math.min(c.height - 1, v * c.height | 0) * c.width + Math.min(c.width - 1, u * c.width | 0)) * 4; return [px[o] / 255, px[o + 1] / 255, px[o + 2] / 255]; };
+}
+const inset = el => { const r = el.getBoundingClientRect(); return new DOMRect(r.x + 5, r.y + 5, r.width - 10, r.height - 10); }; // точки крупнее своего места: без отступа торчат из-под листа
+const inRound = (u, v, w, h, r) => { const x = Math.max(Math.abs(u - .5) * w - w / 2 + r, 0), y = Math.max(Math.abs(v - .5) * h - h / 2 + r, 0); return x * x + y * y <= r * r; };
+
+// Конверт теми же точками, что и цветы. Клапан смотрит на зрителя (+z), сторона с маркой от него.
+const rnd = (a = 1, b = 0) => b + Math.random() * (a - b);
+const dip = (x, k) => EH * k * (1 - Math.min(1, Math.abs(x) * 2 / EW) ** 1.3); // на сколько край клапана или кармана ниже верхней кромки
+function envelope() {
+  const rec = [], petal = avg('petal'), deep = avg('deep'), shell = blend(petal, WHITE, .62), lining = blend(petal, deep, .25), seal = blend(petal, deep, .5), sheet = sheetColor();
+  const put = (x, y, z, n, c, shade, tag, part = 0) => { const lit = rgb(c), dark = rgb(blend(c, deep, .62)); rec.push(x, y, z, ...n, part, shade, ...lit, ...dark, 0, 0, 0, x, y, z, ...lit, tag); };
+  const dot = (a, b) => Math.hypot(((a / .072 % 1) + 1) % 1 - .5, ((b / .072 % 1) + 1) % 1 - .5) < .34 ? 1 : .8; // точечный растр на бумаге конверта
+  const spread = (n, fn) => { const cols = Math.sqrt(n * EW / EH) | 0, rows = n / cols | 0; for (let i = 0; i < cols * rows; i++) { const u = (i % cols + Math.random()) / cols, v = ((i / cols | 0) + Math.random()) / rows; if (inRound(u, v, EW, EH, .14)) fn((u - .5) * EW, (.5 - v) * EH, u, v); } };
+  // сторона с маркой: рисуем на холсте и снимаем с него цвет
+  const c = document.createElement('canvas'), x = c.getContext('2d'), P = 200; c.width = EW * P; c.height = EH * P;
+  const css = a => `rgb(${a.map(Math.round).join()})`; x.fillStyle = css(shell); x.fillRect(0, 0, c.width, c.height);
+  x.fillStyle = css(blend(petal, WHITE, .88)); x.beginPath(); x.roundRect(c.width - 190, 36, 150, 176, 14); x.fill(); x.drawImage(snap(...(stems.find(st => !PLANTS[st[0]].cut) || stems[0])), c.width - 185, 54, 140, 140);
+  x.fillStyle = css(blend(shell, deep, .35)); [[190, 0], [240, 1], [130, 2]].forEach(([w, i]) => { x.beginPath(); x.roundRect(52, 268 + i * 48, w, 14, 7); x.fill(); });
+  const px = x.getImageData(0, 0, c.width, c.height).data;
+  spread(110000, (a, b, u, v) => { const o = ((v * c.height | 0) * c.width + ((1 - u) * c.width | 0)) * 4; put(a, b, -.09, [0, 0, -1], [px[o], px[o + 1], px[o + 2]], dot(a, b), 0); });
+  spread(70000, (a, b) => put(a * .98, b * .98, -.05, [0, 0, 1], lining, (.55 + .35 * (b / EH + .5)) * dot(a, b), 0));
+  spread(110000, (a, b) => { // карман: боковые створки и нижняя поверх них, у сгиба тень
+    const edge = EH / 2 - dip(a, .52); if (b > edge) return;
+    const fold = b + EH / 2 - (EH * .5) * (1 - Math.abs(a) * 2 / EW) ** .9, under = EH / 2 - dip(a, FLAP) - b; // under: расстояние до края закрытого клапана
+    put(a, b, .05, [0, 0, 1], shell, ((fold > 0 ? .8 + .12 * Math.min(1, fold / .5) : 1) - .22 * Math.max(0, 1 - Math.abs(fold) / .07) * (fold > 0)) * dot(a, b), 0);
+  });
+  for (let i = 0; i < 40000; i++) { // торец по скруглённому контуру
+    const R = .14, L = EW - 2 * R, H = EH - 2 * R, an = rnd(6.28319), t = rnd(L + H + 3.14159 * R); let p, n2;
+    if (t < L) { const s = an > 3.14159 ? 1 : -1; p = [t - L / 2, s * EH / 2]; n2 = [0, s]; } else if (t < L + H) { const s = an > 3.14159 ? 1 : -1; p = [s * EW / 2, t - L - H / 2]; n2 = [s, 0]; }
+    else { n2 = [Math.cos(an), Math.sin(an)]; p = [Math.sign(n2[0]) * L / 2 + n2[0] * R, Math.sign(n2[1]) * H / 2 + n2[1] * R]; }
+    put(...p, rnd(n2[1] === 1 ? -.05 : .05, -.09), [...n2, 0], shell, .9, 0); // вдоль горла торец только у задней стенки, иначе он ложится поверх листа
+  }
+  spread(150000, (a, b) => { const gap = b - EH / 2 + dip(a, FLAP); if (gap < 0) return; const rim = .74 + .26 * Math.min(1, gap / .06); put(a, b, .11, [0, 0, 1], shell, rim * dot(a, b), 1); if (Math.random() < .6) put(a * .99, b, .08, [0, 0, -1], lining, .9 * dot(a, b), 1); });
+  const sy = EH / 2 - EH * FLAP + .2; // печать в форме цветка на кончике клапана
+  for (let i = 0; i < 16000; i++) { const an = rnd(6.2832), k = Math.sqrt(Math.random()), R = .27 * (.84 + .16 * Math.cos(5 * an)), q = k * k * .75; put(Math.cos(an) * R * k, sy + Math.sin(an) * R * k, .17 - .05 * k * k, [Math.cos(an) * q, Math.sin(an) * q, 1 - q * .5], k < .3 ? blend(petal, WHITE, .5) : seal, k > .3 && k < .4 ? .6 : 1, 1.25); rec[rec.length - N + 15] = sy; }
+  still(); U.uEnv.value = 1; U.uFlap.value = U.uLift.value = U.uDrop.value = 0; shot = move = null; per = 480000; // мелкая точка: у бумаги ровный край
+  camera.position.copy(controls.target).add(new THREE.Vector3(0, .06, 1)); fitDist = 0; frame(0, EW / .76 / (2 * TAN * camera.aspect));
+  const at = onScreen(inset(paper), 1.2), w = paper.clientWidth, h = paper.clientHeight; // from у листа: где он лежит на экране, когда его читают
+  for (let i = 0; i < 160000; i++) { const u = (i % 400 + Math.random()) / 400, v = ((i / 400 | 0) + Math.random()) / 400; if (!inRound(u, v, w, h, 28)) continue; put((u - .5) * EW * .93, (.5 - v) * EH * .9, 0, [0, 0, 1], sheet, 1, 2); const p = at(u, v), o = rec.length - N; rec[o + 17] = p[0]; rec[o + 18] = p[1]; rec[o + 19] = p[2]; }
+  load(rec);
+}
+
+const style = () => VARIANTS[VARIANTS[look].cell && (U.uEnv.value || state === 'bloom') ? 5 : look]; // крупными знаками бумага и строчки не читаются: конверт и записку рисуем точками
+let idle = false;
+function play() { tweens.clear(); $('phrase').innerHTML = '<span>Тебе письмо.</span>Нажми, чтобы открыть'; go('letter'); envelope(); points.rotation.y = Math.PI - .5; idle = performance.now(); }
+const swing = t => { const c = .55, u = 2 * t; return t < .5 ? u * u * ((c + 1) * u - c) / 2 : ((u - 2) ** 2 * ((c + 1) * (u - 2) + c) + 2) / 2; }; // замах, оборот, лёгкий перелёт
+const settle = t => 1 + 2 * (t - 1) ** 3 + (t - 1) ** 2;
+async function unseal() {
+  if (!idle) return; idle = false; $('phrase').classList.add('off'); $('open').classList.add('off');
+  const a = points.rotation.y, b = (Math.ceil(a / 6.28319) + 1) * 6.28319, y = points.position.y;
+  // шаги внахлёст: следующий начинается, пока прежний ещё успокаивается
+  rustle(1.5, 250, 1100, .5); tween(1750, e => { points.rotation.y = a + (b - a) * e; points.position.y = y * (1 - e); }, swing);
+  await wait(1600);
+  buzz('medium'); rustle(.12, 2600, 1500, .9, 0, true); [0, 2, 4].forEach((k, i) => chime(k + 5, .04 + i * .07, .5)); tween(1100, e => { U.uBurst.value = e; }, t => 1 - (1 - t) ** 2);
+  await wait(180);
+  rustle(.7, 700, 2200, .5, 0, true); tween(1000, e => { U.uFlap.value = e * Math.PI; points.rotation.x = .1 * Math.sin(Math.PI * Math.min(e, 1)); }, settle);
+  await wait(520);
+  rustle(.9, 1400, 3200, .45, 0, true); tween(950, e => { U.uLift.value = e * EH * .92; }); tween(1900, e => { U.uDrop.value = e * 9; }, t => t ** 4);
+  await wait(820);
+  rustle(.8, 900, 300, .4); await tween(1050, e => { U.uMove.value = 1 - e; });
+  go('read'); if (note.value.trim()) $('next').focus({ preventScroll: true }); else bloom();
+}
+// Записка превращается в букет: каждая точка букета сначала лежит на бумаге и красится как бумага или буква под ней.
+async function bloom() {
+  const rect = inset(paper), tint = printed(); state = 'bloom';
+  fit(); still(); const { rec, ends, order: row0, ...q } = gather(), n = rec.length / N, last = ends.length - 1; shot = q; move = null;
+  camera.position.copy(controls.target).add(FRONT); fitDist = 0; frame(q.y1, distOf(q));
+  // верх букета берётся из верха листа, левый край из левого, но с большим разбросом: при точном соответствии каждый цветок вырывал из листа свой рваный кусок, а так бумага тает ровно
+  const at = onScreen(rect, -.9) /* лист чуть позади: растение вырастает перед ним */, blur = () => Math.random() + Math.random() - 1, right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0), keyX = new Float32Array(n), keyY = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const o = i * N; keyX[i] = rec[o] * right.x + rec[o + 1] * right.y + rec[o + 2] * right.z + blur() * q.wide * 1.1; keyY[i] = -rec[o + 1] + blur() * q.top * .75; }
+  const order = Uint32Array.from({ length: n }, (_, i) => i).sort((a, b) => keyY[a] - keyY[b]), cols = Math.ceil(Math.sqrt(n * rect.width / rect.height)), rows = Math.ceil(n / cols), R = 28;
+  for (let r = 0; r < rows; r++) { const row = order.subarray(r * cols, (r + 1) * cols).sort((a, b) => keyX[a] - keyX[b]), v = (r + .5) / rows;
+    const py = Math.min(v, 1 - v) * rect.height, cut = py < R ? (R - Math.sqrt(R * R - (R - py) ** 2)) / rect.width : 0; // скруглённые углы листа
+    row.forEach((i, k) => { const u = cut + (k + Math.random()) / row.length * (1 - 2 * cut), vv = v + (Math.random() - .5) / rows, p = at(u, vv), ink = tint(u, vv); const o = i * N; rec[o + 17] = p[0]; rec[o + 18] = p[1]; rec[o + 19] = p[2]; rec[o + 20] = ink[0]; rec[o + 21] = ink[1]; rec[o + 22] = ink[2]; });
+  }
+  // сначала вырастают стебли, потом по одному раскрываются цветы, от середины к краям
+  const turn = k => .3 + .58 * (last ? k / last : .5);
+  for (let i = 0, k = 0; i < n; i++) { if (i >= ends[k]) k++; const o = i * N; rec[o + 23] = rec[o + 6] === 1 ? .3 * Math.min(1, Math.max(0, rec[o + 1]) / q.top) + .06 * Math.random() : turn(k) + .12 * Math.random(); }
+  load(rec); U.uWave.value = 2; U.uSpin.value = -1.9; U.uMove.value = 0; paint(); draw(style());
+  paper.classList.add('off'); $('next').parentElement.classList.add('off'); 
+  await wait(350);
+  const D = calm ? 0 : 3.8; rustle(D * .6, 500, 2600, .35, 0, true); row0.forEach(([, , st], k) => chime(st[0] + 2, D * (.5 + 2 * turn(k)) / 3, .7));
+  tween(3800, e => { U.uSpin.value = -1.9 * (1 - e); }, t => 1 - (1 - t) ** 3); await tween(3800, e => { U.uMove.value = e; }, t => t);
+  const old = style(); U.uWave.value = U.uSpin.value = 0;
+  if (old !== VARIANTS[look]) { const c = view.cloneNode(); c.removeAttribute('id'); c.getContext('2d').drawImage(view, 0, 0); stage.append(c); c.animate([{ opacity: 1 }, { opacity: 0 }], calm ? 1 : 900).onfinish = () => c.remove(); } // точки букета проявляются знаками выбранного стиля
+  go('gift');
+}
+
+// Снимок одного цветка: для ленты выбора и для марки на конверте.
+function snap(i, t) {
+  const cv = document.createElement('canvas'), pl = PLANTS[i], rec = [], side = view.width, geo = points.geometry, n = total, was = camera.position.clone(), aim = controls.target.clone(), keep = [fitDist, per, U.uMove.value, U.uEnv.value, points.rotation.y]; cv.width = cv.height = 200;
+  points.geometry = new THREE.BufferGeometry(); still(); field = false; per = 20000; stem(pl, TONES[t], 0, 0, STRETCH, rec);
+  const bare = []; for (let o = 0; o < rec.length; o += N) if (pl.cut || rec[o + 6] !== 1 || (rec[o + 1] > HEAD - .3 && (pl.rank === 2 || pl.green === 'neck')) || Math.hypot(rec[o], rec[o + 2]) < .1) for (let k = 0; k < N; k++) bare.push(rec[o + k]); // без листьев: край кадра резал их по прямой
+  load(bare);
+  frame(HEAD - .12, 3 * view.height / view.width, FRONT.clone()); draw(VARIANTS[5], 12); // крупный план: знак берём как с дальней камеры, иначе точки мельчают в крошку
+  const cx = cv.getContext('2d'), fade = cx.createLinearGradient(0, 140, 0, 196); fade.addColorStop(0, '#fff'); fade.addColorStop(1, 'transparent');
+  cx.drawImage(view, 0, (view.height - side + (COVER_TOP - COVER_BOTTOM) * DPR) / 2, side, side, 0, 0, 200, 200); cx.globalCompositeOperation = 'destination-in'; cx.fillStyle = fade; cx.fillRect(0, 0, 200, 200); // стебель внизу тает, а не обрезан
+  points.geometry.dispose(); points.geometry = geo; total = n; field = true; controls.target.copy(aim); camera.position.copy(was); [fitDist, per, U.uMove.value, U.uEnv.value, points.rotation.y] = keep; dirty = true;
+  return cv;
+}
+const button = (box, cls, html, label, onclick) => { const b = document.createElement('button'); b.className = cls; b.innerHTML = html; if (label) b.setAttribute('aria-label', label); b.onclick = onclick; $(box).append(b); return b; };
+const mark = () => {
+  looks.forEach((b, i) => b.setAttribute('aria-pressed', i === look)); swatches.forEach((b, i) => b.setAttribute('aria-pressed', i === tone));
+  picks.forEach((b, i) => { b.disabled = !PLANTS[i].c || stems.length >= MAX_STEMS; b.setAttribute('aria-label', `Добавить: ${PLANTS[i].name}, ${TONES[tone].name}`); });
+  ['undo', 'style'].forEach(id => $(id).classList.toggle('off', state !== 'build' || !stems.length)); $('phrase').classList.toggle('off', state !== 'letter' && (state !== 'build' || stems.length > 0)); dirty = true;
+};
+const shots = new Map(); // «цвет, растение» → снимок
+function thumbs() {
+  PLANTS.forEach((pl, i) => { if (!pl.c) return; const key = tone + ' ' + i; if (!shots.has(key)) shots.set(key, `url(${snap(i, tone).toDataURL()})`); picks[i].style.backgroundImage = shots.get(key); }); if (shot) frame(shot.y1, distOf(shot));
+}
+const picks = MAKER ? PLANTS.map((_, i) => button('reel', 'pick', '', '', () => { stems.push([i, tone]); chime(i); buzz('light'); build(); mark(); $('say').textContent = `Цветов в букете: ${stems.length}`; })) : [];
+const swatches = MAKER ? TONES.map((tn, i) => { const b = button('tones', 'tone', '', `Цвет: ${tn.name}`, () => { tone = i; thumbs(); mark(); }); b.style.setProperty('--c', `rgb(${tn.petal.join(' ')})`); return b; }) : [];
+const looks = MAKER ? VARIANTS.map((v, i) => button('looks', 'look', `<b aria-hidden="true">${v.sign}</b>${v.name}`, '', () => { look = i; chime(i, 0, .35); mark(); save(); })) : [];
+const speaker = () => { $('sound').firstChild.textContent = muted ? 'volume_off' : 'volume_up'; $('sound').setAttribute('aria-label', muted ? 'Включить звук' : 'Выключить звук'); };
+$('sound').onclick = () => { muted = !muted; localStorage.setItem('muted', +muted); hush(); speaker(); chime(2); };
+speaker();
+
+$('undo').onclick = () => { chime(stems.pop()[0] - 5, 0, .5); if (!stems.length) { main.classList.remove('looks'); $('style').setAttribute('aria-pressed', false); } build(); mark(); };
+$('style').onclick = $('keep').onclick = () => { const on = main.classList.toggle('looks'); $('style').setAttribute('aria-pressed', on); if (!on) $('style').focus({ preventScroll: true }); else looks[look].scrollIntoView({ inline: 'center', block: 'nearest' }); };
+const count = () => { const n = note.value.length; note.classList.toggle('long', n > 110 || note.value.split('\n').length > 7); $('left').textContent = !note.readOnly && n > 230 ? Math.max(0, 280 - n) : ''; };
+const save = () => { if (MAKER) localStorage.setItem('draft', encode()); }; // телеграм легко смахнуть вместе с букетом
+note.oninput = () => { while (pack(note.value).length > NOTE_BYTES) note.value = [...note.value].slice(0, -1).join(''); count(); save(); };
+$('write').onclick = () => { go('note'); note.focus({ preventScroll: true }); };
+$('back').onclick = () => {
+  if (state === 'note') return go('build');
+  hush(); tweens.clear(); idle = preview = false; shot = null; go('build'); build(); go('note');
+};
+if (TG?.isVersionAtLeast('6.1')) TG.BackButton.onClick(() => $('back').click());
+$('own').onclick = e => { if (preview) { e.preventDefault(); $('back').click(); } }; // в предпросмотре ссылка увела бы со страницы, и букет пропал бы
+$('try').onclick = () => { preview = true; play(); };
+$('open').onclick = unseal; $('next').onclick = bloom;
+$('mail').onclick = () => { const on = main.classList.toggle('dim'); paper.classList.toggle('off', !on); $('mail').setAttribute('aria-pressed', on); controls.autoRotate = !calm && !on; };
+// Записка едет в самой ссылке и на наш сервер не попадает; прочитает её любой, у кого есть ссылка.
+const link = () => `https://t.me/${BOT}?startapp=${encode()}`;
+$('send').onclick = async () => {
+  const url = link(), b = $('send');
+  if (TG) return TG.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent('Тебе букет и записка. Нажми, чтобы открыть')}`);
+  if (navigator.share && matchMedia('(pointer: coarse)').matches) { try { return await navigator.share({ url }); } catch (e) { if (e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(url); b.textContent = $('say').textContent = 'Ссылка скопирована'; setTimeout(() => { b.textContent = 'Отправить'; }, 2500); }
+  catch { prompt('Скопируй ссылку', url); } // без доступа к буферу показываем ссылку текстом
+};
+addEventListener('hashchange', () => { if (!TG) location.reload(); });
+
+await document.fonts.load('500 24px Onest');
+const offline = () => { $('phrase').innerHTML = '<span>Цветы не загрузились.</span>Нажми, чтобы повторить'; $('phrase').classList.remove('off'); $('sheet').classList.add('off'); $('open').classList.remove('off'); $('open').onclick = () => location.reload(); };
+const first = MAKER ? [0, 1, 2, 3, ...(draft?.stems || []).map(st => st[0])] : got.stems.map(st => st[0]);
+try { await Promise.all([...new Set(first)].map(i => grow(PLANTS[i]))); } catch (e) { offline(); throw e; }
+if (MAKER) {
+  if (draft) { stems = draft.stems; look = draft.look; note.value = draft.text; }
+  go('build'); thumbs(); build(); mark();
+  (async () => { for (const pl of PLANTS) if (!pl.c) { await grow(pl); while (state !== 'build' || move) await new Promise(ok => setTimeout(ok, 300)); thumbs(); mark(); } })().catch(() => {}); // остальные цветы догружаются, пока человек собирает букет; снимок для ленты не должен попасть в чужую сцену
+} else { ({ stems, look, text: note.value } = got); play(); }
+new ResizeObserver(() => { fit(); paint(); if (state === 'letter' && idle) envelope(); else if (shot && !move) frame(shot.y1, distOf(shot)); }).observe(stage);
+
+renderer.setAnimationLoop(() => {
+  const now = performance.now(); pump(now); step();
+  if (idle && !calm) { const t = (now - idle) / 1000; points.rotation.y = Math.PI - .5 + t * .55; points.position.y = .06 * Math.sin(t * 1.3); dirty = true; }
+  if (controls.update() || dirty) { dirty = false; draw(style()); } // неподвижный букет не перерисовываем
+});
+</script>
+</body>
+</html>
