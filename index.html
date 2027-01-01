@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#101013">
 <title>Букет</title>
-<link rel="modulepreload" href="./vendor/three.min.js">
+<link rel="modulepreload" href="./vendor/three.2.min.js">
 <link rel="preload" href="./vendor/Onest-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" media="print" onload="this.media = 'all'; document.documentElement.classList.add('icons')" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,700,1,0&amp;icon_names=add,arrow_back,delete,local_florist,mail,palette,send,undo,volume_off,volume_up&amp;display=block">
 <script src="./vendor/telegram-web-app.js"></script>
@@ -172,7 +172,7 @@
   if (/^\d{3,}-/.test(code)) { document.getElementById('phrase').innerHTML = '<span>Тебе письмо.</span>Ещё пара секунд'; document.getElementById('sheet').classList.add('off'); } // у получателя мастерская не мелькает, пока грузятся цветы
 </script>
 <script type="module">
-import * as THREE from './vendor/three.min.js'; // собран из three-used.js, команда там же
+import * as THREE from './vendor/three.2.min.js'; // собран из three-used.js, команда там же
 const { OrbitControls } = THREE;
 
 const $ = id => document.getElementById(id), MAX_STEMS = 15, DPR = Math.min(devicePixelRatio, 2);
@@ -648,11 +648,11 @@ function layout(plants) {
 }
 // Точки уходят в рендер перемешанными: плотность варианта рисует только начало массива.
 function load(rec, mix = true) { // mix: один стебель не перемешиваем, файл уже перемешан, и кадр совпадает с лабораторным точка в точку
-  const n = rec.length / N, data = new Float32Array(rec.length), order = Uint32Array.from({ length: n }, (_, i) => i);
+  const n = rec.length / N, data = new Float32Array(rec), order = Uint32Array.from({ length: n }, (_, i) => i);
   if (mix) for (let i = n - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0, t = order[i]; order[i] = order[j]; order[j] = t; }
-  for (let i = 0; i < n; i++) for (let k = 0; k < N; k++) data[i * N + k] = rec[order[i] * N + k];
   const g = new THREE.BufferGeometry(), ib = new THREE.InterleavedBuffer(data, N);
   [['position', 3, 0], ['normal', 3, 3], ['part', 1, 6], ['shade', 1, 7], ['lit', 3, 8], ['deep', 3, 11], ['hc', 3, 14], ['from', 3, 17], ['skin', 4, 20]].forEach(([k, size, o]) => g.setAttribute(k, new THREE.InterleavedBufferAttribute(ib, size, o)));
+  if (mix) g.setIndex(new THREE.BufferAttribute(order, 1)); // мешаем номера, а не сами числа: данных в 24 раза больше
   points.geometry.dispose(); points.geometry = g; total = n; dirty = true;
 }
 
@@ -677,7 +677,7 @@ function audio() {
     const room = ac.createConvolver(), wet = ac.createGain(); room.buffer = noise(1.8, t => (Math.random() * 2 - 1) * (1 - t) ** 4); wet.gain.value = .35; out.connect(room).connect(wet).connect(ac.destination);
     let grain = 0; ac.air = noise(2, () => Math.random() * 2 - 1); ac.paper = noise(2, () => { grain = Math.random() < .0015 ? Math.random() : grain * .9965; return (Math.random() * 2 - 1) * grain * 1.6; }); // бумага шуршит отдельными щелчками, а не ровным шумом
   }
-  ac.resume(); return true;
+  ac.resume().catch(() => {}); return true; // hush закрывает звук, не дожидаясь запуска
 }
 function chime(i, at = 0, vol = 1) {
   if (!audio()) return;
@@ -765,7 +765,7 @@ function onScreen(rect, near) {
   camera.updateMatrixWorld(); const s = stage.getBoundingClientRect(), dir = camera.position.clone().sub(controls.target).normalize();
   const z = controls.target.clone().addScaledVector(dir, near).project(camera).z, at = (x, y) => new THREE.Vector3((x - s.left) / s.width * 2 - 1, 1 - (y - s.top) / s.height * 2, z).unproject(camera);
   const o = at(rect.left, rect.top), a = at(rect.right, rect.top).sub(o), b = at(rect.left, rect.bottom).sub(o);
-  return (u, v) => [o.x + a.x * u + b.x * v, o.y + a.y * u + b.y * v, o.z + a.z * u + b.z * v];
+  return (u, v, d, i) => { d[i] = o.x + a.x * u + b.x * v; d[i + 1] = o.y + a.y * u + b.y * v; d[i + 2] = o.z + a.z * u + b.z * v; };
 }
 // Записка картинкой: по ней точки узнают цвет бумаги и букв.
 function printed() {
@@ -774,9 +774,9 @@ function printed() {
   x.fillStyle = rgbs(inkColor()); x.font = `500 ${st.fontSize} Onest, system-ui, sans-serif`; x.letterSpacing = st.letterSpacing; x.textBaseline = 'middle';
   let y = 28 + lh / 2 - note.scrollTop; const put = s => { if (y > 20 && y < note.clientHeight) x.fillText(s, 28, y); y += lh; };
   for (const para of note.value.split('\n')) { let line = ''; for (const word of para.split(' ')) { const next = line ? line + ' ' + word : word; if (line && x.measureText(next).width > w - 56) { put(line); line = word; } else line = next; } put(line); }
-  if (!$('sign').hidden) { const box = paper.getBoundingClientRect(), f = $('from').getBoundingClientRect(), mid = f.top - box.top + f.height / 2; x.font = `500 18px Onest, system-ui, sans-serif`; x.letterSpacing = '0px'; x.fillText('От кого:', 28, mid); const a = $('face').getBoundingClientRect(), ax = a.left - box.left; if (a.width) { x.save(); x.beginPath(); x.arc(ax + 16, mid, 16, 0, 7); x.fill(); x.clip(); if (face.clean) x.drawImage(face.img, ax, mid - 16, 32, 32); x.restore(); } x.fillText($('from').value, f.left - box.left, mid, f.width); }
+  if (!$('sign').hidden) { const box = paper.getBoundingClientRect(), f = $('from').getBoundingClientRect(), mid = f.top - box.top + f.height / 2; x.font = `500 18px Onest, system-ui, sans-serif`; x.letterSpacing = '0px'; x.fillText('От кого:', 28, mid); const a = $('face').getBoundingClientRect(), ax = a.left - box.left; if (a.width) { x.save(); x.beginPath(); x.arc(ax + 16, mid, 16, 0, 7); x.fill(); x.clip(); if (face.clean) x.drawImage(face.img, ax, mid - 16, 32, 32); else { x.fillStyle = rgbs(sheetColor()); x.font = '500 15px Onest, system-ui, sans-serif'; x.textAlign = 'center'; x.fillText($('face').textContent, ax + 16, mid); } x.restore(); } x.fillText($('from').value, f.left - box.left, mid, f.width); }
   const px = x.getImageData(0, 0, c.width, c.height).data;
-  return (u, v) => { const o = (Math.min(c.height - 1, v * c.height | 0) * c.width + Math.min(c.width - 1, u * c.width | 0)) * 4; return [px[o] / 255, px[o + 1] / 255, px[o + 2] / 255]; };
+  return (u, v, d, i) => { const o = (Math.min(c.height - 1, v * c.height | 0) * c.width + Math.min(c.width - 1, u * c.width | 0)) * 4; d[i] = px[o] / 255; d[i + 1] = px[o + 1] / 255; d[i + 2] = px[o + 2] / 255; };
 }
 const inset = el => { const r = el.getBoundingClientRect(); return new DOMRect(r.x + 5, r.y + 5, r.width - 10, r.height - 10); }; // точки крупнее своего места: без отступа торчат из-под листа
 const inRound = (u, v, w, h, r) => { const x = Math.max(Math.abs(u - .5) * w - w / 2 + r, 0), y = Math.max(Math.abs(v - .5) * h - h / 2 + r, 0); return x * x + y * y <= r * r; };
@@ -785,8 +785,13 @@ const inRound = (u, v, w, h, r) => { const x = Math.max(Math.abs(u - .5) * w - w
 const rnd = (a = 1, b = 0) => b + Math.random() * (a - b);
 const dip = (x, k) => EH * k * (1 - Math.min(1, Math.abs(x) * 2 / EW) ** 1.3); // на сколько край клапана или кармана ниже верхней кромки
 function envelope() {
-  const rec = [], petal = avg('petal'), deep = avg('deep'), shell = blend(petal, WHITE, .62), lining = blend(petal, deep, .25), seal = blend(petal, deep, .5), sheet = sheetColor();
-  const put = (x, y, z, n, c, shade, tag, part = 0) => { const lit = rgb(c), dark = rgb(blend(c, deep, .62)); rec.push(x, y, z, ...n, part, shade, ...lit, ...dark, 0, 0, 0, x, y, z, ...lit, tag); };
+  const petal = avg('petal'), deep = avg('deep'), shell = blend(petal, WHITE, .62), lining = blend(petal, deep, .25), seal = blend(petal, deep, .5), sheet = sheetColor();
+  const put = (x, y, z, n, c, shade, tag, part = 0) => { // возвращает место точки в буфере
+    const o = pool.room(), d = pool.data, r = c[0] / 255, g = c[1] / 255, bl = c[2] / 255;
+    d[o] = d[o + 17] = x; d[o + 1] = d[o + 18] = y; d[o + 2] = d[o + 19] = z; d[o + 3] = n[0]; d[o + 4] = n[1]; d[o + 5] = n[2]; d[o + 6] = part; d[o + 7] = shade;
+    d[o + 8] = d[o + 20] = r; d[o + 9] = d[o + 21] = g; d[o + 10] = d[o + 22] = bl; d[o + 11] = r + (deep[0] / 255 - r) * .62; d[o + 12] = g + (deep[1] / 255 - g) * .62; d[o + 13] = bl + (deep[2] / 255 - bl) * .62;
+    d[o + 14] = d[o + 15] = d[o + 16] = 0; d[o + 23] = tag; return o;
+  };
   const dot = (a, b) => Math.hypot(((a / .072 % 1) + 1) % 1 - .5, ((b / .072 % 1) + 1) % 1 - .5) < .34 ? 1 : .8; // точечный растр на бумаге конверта
   const spread = (n, fn) => { const cols = Math.sqrt(n * EW / EH) | 0, rows = n / cols | 0; for (let i = 0; i < cols * rows; i++) { const u = (i % cols + Math.random()) / cols, v = ((i / cols | 0) + Math.random()) / rows; if (inRound(u, v, EW, EH, .14)) fn((u - .5) * EW, (.5 - v) * EH, u, v); } };
   // сторона с маркой: рисуем на холсте и снимаем с него цвет
@@ -794,7 +799,7 @@ function envelope() {
   const css = a => `rgb(${a.map(Math.round).join()})`; x.fillStyle = css(shell); x.fillRect(0, 0, c.width, c.height);
   x.fillStyle = css(blend(petal, WHITE, .88)); x.beginPath(); x.roundRect(c.width - 190, 36, 150, 176, 14); x.fill(); x.drawImage(snap(...(stems.find(st => !PLANTS[st[0]].cut) || stems[0])), c.width - 185, 54, 140, 140);
   x.fillStyle = css(blend(shell, deep, .35)); [[190, 0], [240, 1], [130, 2]].forEach(([w, i]) => { x.beginPath(); x.roundRect(52, 268 + i * 48, w, 14, 7); x.fill(); });
-  const px = x.getImageData(0, 0, c.width, c.height).data;
+  const px = x.getImageData(0, 0, c.width, c.height).data; pool.clear(); // после марки: её снимок занимает тот же буфер
   spread(110000, (a, b, u, v) => { const o = ((v * c.height | 0) * c.width + ((1 - u) * c.width | 0)) * 4; put(a, b, -.09, [0, 0, -1], [px[o], px[o + 1], px[o + 2]], dot(a, b), 0); });
   spread(70000, (a, b) => put(a * .98, b * .98, -.05, [0, 0, 1], lining, (.55 + .35 * (b / EH + .5)) * dot(a, b), 0));
   spread(110000, (a, b) => { // карман: боковые створки и нижняя поверх них, у сгиба тень
@@ -810,12 +815,12 @@ function envelope() {
   }
   spread(150000, (a, b) => { const gap = b - EH / 2 + dip(a, FLAP); if (gap < 0) return; const rim = .74 + .26 * Math.min(1, gap / .06); put(a, b, .11, [0, 0, 1], shell, rim * dot(a, b), 1); if (Math.random() < .6) put(a * .99, b, .08, [0, 0, -1], lining, .9 * dot(a, b), 1); });
   const sy = EH / 2 - EH * FLAP + .2; // печать в форме цветка на кончике клапана
-  for (let i = 0; i < 16000; i++) { const an = rnd(6.2832), k = Math.sqrt(Math.random()), R = .27 * (.84 + .16 * Math.cos(5 * an)), q = k * k * .75; put(Math.cos(an) * R * k, sy + Math.sin(an) * R * k, .17 - .05 * k * k, [Math.cos(an) * q, Math.sin(an) * q, 1 - q * .5], k < .3 ? blend(petal, WHITE, .5) : seal, k > .3 && k < .4 ? .6 : 1, 1.25); rec[rec.length - N + 15] = sy; }
+  for (let i = 0; i < 16000; i++) { const an = rnd(6.2832), k = Math.sqrt(Math.random()), R = .27 * (.84 + .16 * Math.cos(5 * an)), q = k * k * .75, o = put(Math.cos(an) * R * k, sy + Math.sin(an) * R * k, .17 - .05 * k * k, [Math.cos(an) * q, Math.sin(an) * q, 1 - q * .5], k < .3 ? blend(petal, WHITE, .5) : seal, k > .3 && k < .4 ? .6 : 1, 1.25); pool.data[o + 15] = sy; }
   still(); U.uEnv.value = 1; U.uFlap.value = U.uLift.value = U.uDrop.value = 0; shot = move = null; per = 480000; // мелкая точка: у бумаги ровный край
   camera.position.copy(controls.target).add(new THREE.Vector3(0, .06, 1)); fitDist = 0; frame(0, EW / .76 / (2 * TAN * camera.aspect));
   const at = onScreen(inset(paper), 1.2), w = paper.clientWidth, h = paper.clientHeight; // from у листа: где он лежит на экране, когда его читают
-  for (let i = 0; i < 160000; i++) { const u = (i % 400 + Math.random()) / 400, v = ((i / 400 | 0) + Math.random()) / 400; if (!inRound(u, v, w, h, 28)) continue; put((u - .5) * EW * .93, (.5 - v) * EH * .9, 0, [0, 0, 1], sheet, 1, 2); const p = at(u, v), o = rec.length - N; rec[o + 17] = p[0]; rec[o + 18] = p[1]; rec[o + 19] = p[2]; }
-  load(rec);
+  for (let i = 0; i < 160000; i++) { const u = (i % 400 + Math.random()) / 400, v = ((i / 400 | 0) + Math.random()) / 400; if (!inRound(u, v, w, h, 28)) continue; const o = put((u - .5) * EW * .93, (.5 - v) * EH * .9, 0, [0, 0, 1], sheet, 1, 2); at(u, v, pool.data, o + 17); }
+  load(pool.points());
 }
 
 const style = () => VARIANTS[VARIANTS[look].cell && (U.uEnv.value || state === 'bloom') ? 5 : look]; // крупными знаками бумага и строчки не читаются: конверт и записку рисуем точками
@@ -889,6 +894,15 @@ async function unseal() {
   rustle(.8, 900, 300, .4); await tween(1050, e => { U.uMove.value = 1 - e; });
   go('read'); if (note.value.trim()) $('next').focus({ preventScroll: true }); else bloom();
 }
+// Номера точек по возрастанию ключа. Подсчётом, а не сравнением: точек сотни тысяч, и обычная сортировка замораживала экран на полсекунды. Порядок равных сохраняется.
+function sorted(key, ids) {
+  let lo = Infinity, hi = -Infinity; for (const k of key) { if (k < lo) lo = k; if (k > hi) hi = k; }
+  const n = key.length, slot = new Uint32Array(65537), out = new Uint32Array(n), scale = 65535 / (hi - lo || 1);
+  for (let i = 0; i < n; i++) slot[((key[i] - lo) * scale | 0) + 1]++;
+  for (let i = 0; i < 65536; i++) slot[i + 1] += slot[i];
+  for (let j = 0; j < n; j++) { const i = ids ? ids[j] : j; out[slot[(key[i] - lo) * scale | 0]++] = i; }
+  return out;
+}
 // Записка превращается в букет: каждая точка букета сначала лежит на бумаге и красится как бумага или буква под ней.
 async function bloom() {
   const rect = inset(paper), tint = printed(); state = 'bloom';
@@ -897,10 +911,12 @@ async function bloom() {
   // верх букета берётся из верха листа, левый край из левого, но с большим разбросом: при точном соответствии каждый цветок вырывал из листа свой рваный кусок, а так бумага тает ровно
   const at = onScreen(rect, -.9) /* лист чуть позади: растение вырастает перед ним */, blur = () => Math.random() + Math.random() - 1, right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0), keyX = new Float32Array(n), keyY = new Float32Array(n);
   for (let i = 0; i < n; i++) { const o = i * N; keyX[i] = rec[o] * right.x + rec[o + 1] * right.y + rec[o + 2] * right.z + blur() * q.wide * 1.1; keyY[i] = -rec[o + 1] + blur() * q.top * .75; }
-  const order = Uint32Array.from({ length: n }, (_, i) => i).sort((a, b) => keyY[a] - keyY[b]), cols = Math.ceil(Math.sqrt(n * rect.width / rect.height)), rows = Math.ceil(n / cols), R = 28;
-  for (let r = 0; r < rows; r++) { const row = order.subarray(r * cols, (r + 1) * cols).sort((a, b) => keyX[a] - keyX[b]), v = (r + .5) / rows;
+  const byY = sorted(keyY), cols = Math.ceil(Math.sqrt(n * rect.width / rect.height)), rows = Math.ceil(n / cols), R = 28, rowOf = new Float32Array(n);
+  for (let j = 0; j < n; j++) rowOf[byY[j]] = j / cols | 0;
+  const order = sorted(rowOf, sorted(keyX)); // по рядам, внутри ряда слева направо
+  for (let r = 0; r < rows; r++) { const from = r * cols, size = Math.min(cols, n - from), v = (r + .5) / rows;
     const py = Math.min(v, 1 - v) * rect.height, cut = py < R ? (R - Math.sqrt(R * R - (R - py) ** 2)) / rect.width : 0; // скруглённые углы листа
-    row.forEach((i, k) => { const u = cut + (k + Math.random()) / row.length * (1 - 2 * cut), vv = v + (Math.random() - .5) / rows, p = at(u, vv), ink = tint(u, vv); const o = i * N; rec[o + 17] = p[0]; rec[o + 18] = p[1]; rec[o + 19] = p[2]; rec[o + 20] = ink[0]; rec[o + 21] = ink[1]; rec[o + 22] = ink[2]; });
+    for (let k = 0; k < size; k++) { const u = cut + (k + Math.random()) / size * (1 - 2 * cut), vv = v + (Math.random() - .5) / rows, o = order[from + k] * N; at(u, vv, rec, o + 17); tint(u, vv, rec, o + 20); }
   }
   // сначала вырастают стебли, потом по одному раскрываются цветы, от середины к краям
   const turn = k => .3 + .58 * (last ? k / last : .5);
