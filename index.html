@@ -58,6 +58,7 @@
   .reel { display: flex; gap: 4px; height: 88px; margin: 0 -24px; padding: 0 20px; overflow-x: auto; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent); }
   .reel::-webkit-scrollbar { display: none; }
   .pick { flex: none; width: 92px; height: 88px; background: center / 88px no-repeat; /* четвёртый цветок виден наполовину: понятно, что ленту листают */ transition: transform .25s cubic-bezier(.25, .9, .3, 1), opacity .3s; }
+  .pick:not([style]) { background: radial-gradient(circle 24px, rgba(255, 255, 255, .1) 97%, transparent); } /* цветок ещё загружается */
   .pick:active { transform: scale(.88); }
   .pick:disabled { opacity: .35; cursor: default; }
   .look { flex: none; min-width: 88px; padding: 0 12px; border-radius: 24px; display: grid; align-content: center; justify-items: center; gap: 6px; font-size: 13px; line-height: 16px; white-space: nowrap; color: rgba(255, 255, 255, .7); }
@@ -107,7 +108,7 @@
 <body>
 <main>
   <div id="stage"><canvas id="view"></canvas></div>
-  <h1 id="phrase" data-on="build letter"><span>Собери букет.</span>Нажми на цветок</h1>
+  <h1 id="phrase" data-on="build letter"><span>Цветы распускаются.</span>Ещё пара секунд</h1>
   <button id="open" class="off" data-on="letter" aria-label="Открыть письмо"></button>
   <div id="paper" class="off" data-on="note read">
     <textarea id="note" maxlength="280" placeholder="Напиши пару слов" aria-label="Записка к букету"></textarea>
@@ -146,8 +147,7 @@
 <script>
   const code = /^\?(new|mine)/.test(location.search) ? '' : Telegram.WebApp.initDataUnsafe.start_param || (location.hash.match(/[#&]b=([\w-]+)/) || [])[1] || ''; // букет, с которым страницу открыли
   if (location.search.startsWith('?mine')) document.getElementById('sheet').classList.add('off'); // ведут сразу в раздел, мастерская не мелькает
-  if (location.search.startsWith('?mine') || /^\d{3,}-/.test(localStorage.getItem('draft'))) document.getElementById('phrase').classList.add('off'); // букет уже начат, подсказка для пустого мелькнула бы
-  if (/^\d{3,}-/.test(code)) { document.getElementById('phrase').innerHTML = '<span>Тебе письмо.</span>'; document.getElementById('phrase').classList.remove('off'); document.getElementById('nav').classList.add('off'); document.getElementById('sheet').classList.add('off'); } // у получателя мастерская не мелькает, пока грузятся цветы
+  if (/^\d{3,}-/.test(code)) { document.getElementById('phrase').innerHTML = '<span>Тебе письмо.</span>Ещё пара секунд'; document.getElementById('sheet').classList.add('off'); } // у получателя мастерская не мелькает, пока грузятся цветы
 </script>
 <script type="module">
 import * as THREE from 'three';
@@ -955,13 +955,15 @@ addEventListener('hashchange', () => { if (!TG) location.reload(); });
 
 await document.fonts.load('500 24px Onest');
 const offline = () => { $('phrase').innerHTML = '<span>Цветы не загрузились.</span>Нажми, чтобы повторить'; $('phrase').classList.remove('off'); $('sheet').classList.add('off'); $('open').classList.remove('off'); $('open').onclick = () => location.reload(); };
-const first = MAKER ? [0, 1, 2, 3, ...(draft?.stems || []).map(st => st[0])] : got.stems.map(st => st[0]);
+const first = MAKER ? [0, ...(draft?.stems || []).map(st => st[0])] : got.stems.map(st => st[0]);
 try { await Promise.all([...new Set(first)].map(i => grow(PLANTS[i]))); } catch (e) { offline(); throw e; }
 if (MAKER) {
+  $('phrase').innerHTML = '<span>Собери букет.</span>Нажми на цветок';
   $('from').value = localStorage.getItem('from') ?? TG?.initDataUnsafe.user?.first_name.slice(0, 20) ?? '';
   if (draft) { stems = draft.stems; look = draft.look; note.value = draft.text; }
   go('build'); thumbs(); build(); mark();
   const mine = new URLSearchParams(location.search).get('mine'); if (mine) { tab = mine === 'out' ? 'out' : 'in'; album(); } // сюда ведут кнопки из сообщений бота
+  [1, 2, 3].forEach(i => grow(PLANTS[i]).catch(() => {})); // видимые в ленте качаем сразу вместе
   (async () => { for (const pl of PLANTS) if (!pl.c) { await grow(pl); while (state !== 'build' || move) await new Promise(ok => setTimeout(ok, 300)); thumbs(); mark(); } })().catch(() => {}); // остальные цветы догружаются, пока человек собирает букет; снимок для ленты не должен попасть в чужую сцену
 } else { wear(got); play(); }
 new ResizeObserver(() => { fit(); paint(); if (state === 'letter' && idle) envelope(); else if (shot && !move) frame(shot.y1, distOf(shot)); }).observe(stage);
