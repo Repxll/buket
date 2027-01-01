@@ -313,6 +313,7 @@ const flowerMat = new THREE.ShaderMaterial({
       c *= mix(vec3(.9, .92, 1.1), vec3(1.07, 1., .9), vB); // тень холоднее, свет теплее
       c = mix(c, mix(lit, vec3(1.), .6), smoothstep(.8, 1., vB) * uWhite);
       vCol = mix(c, vec3(1.), uPale * (.3 + .7 * vB) * (1. - min(uSolid, 1.)));
+      if (uEnv < .5) vCol *= mix(vec3(1.), vec3(.84, .87, .97), smoothstep(.7, .95, dot(lit, vec3(.3, .6, .1))) * smoothstep(.45, 1., vB)); /* белые лепестки на свету упирались в чистый белый, и края сливались в полосу */
       vCol = mix(vCol, skin.rgb, ink); vB = mix(vB, .35 + .6 * dot(skin.rgb, vec3(.3, .6, .1)), ink);
       gl_PointSize = uSize * mix(1., .45 + .9 * vB, uVary * (1. - min(uSolid, 1.))) * 16. / -mv.z * (uTurn > .5 && uSolid < .5 ? 1.41 : 1.) * (1. - gone) * (uEnv > .5 ? 1. + ink : 1. - .55 * ink); /* буквы на записке складываются из мелких точек, иначе их не узнать */
       gl_Position = hideBack || gone > .99 ? vec4(2., 2., 2., 1.) : projectionMatrix * mv;
@@ -703,9 +704,9 @@ function go(s) {
   $('undo').classList.toggle('off', s !== 'build' || !stems.length); $('style').classList.toggle('off', s !== 'build' || !stems.length);
   $('phrase').classList.toggle('off', s !== 'letter' && (s !== 'build' || stems.length > 0));
   $('tabs').classList.toggle('out', tab === 'out'); document.querySelectorAll('#tabs button').forEach(b => b.dataset.to === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
-  $('drop').classList.toggle('off', s !== 'gift' || !viewing); $('brag').classList.toggle('off', s !== 'gift' || preview);
-  const mine = viewing && tab === 'out', [label, name] = $('who').children; label.textContent = mine ? 'Ты отправил' : 'От кого'; name.textContent = mine ? dated(viewing.at) : $('from').value.trim(); $('who').hidden = !name.textContent;
-  note.readOnly = s !== 'note'; $('from').readOnly = note.readOnly || $('from').value === ANON; $('anon').setAttribute('aria-pressed', $('from').value === ANON); $('sign').hidden = s !== 'note' && !$('from').value.trim(); portrait(); count(); $('mail').hidden = !note.value.trim(); tag($('own'), ...(preview ? ['arrow_back', 'Вернуться'] : mine ? ['send', 'Отправить ещё раз'] : ['local_florist', 'Собрать в ответ']));
+  $('drop').classList.toggle('off', s !== 'gift' || !viewing || preview); $('brag').classList.toggle('off', s !== 'gift' || preview);
+  const mine = viewing && !preview && tab === 'out', [label, name] = $('who').children; label.textContent = mine ? 'Ты отправил' : 'От кого'; name.textContent = mine ? dated(viewing.at) : $('from').value.trim(); $('who').hidden = !name.textContent;
+  note.readOnly = s !== 'note'; $('from').readOnly = note.readOnly || $('from').value === ANON; $('anon').setAttribute('aria-pressed', $('from').value === ANON); $('sign').hidden = s !== 'note' && !$('from').value.trim(); portrait(); count(); $('mail').hidden = !mine && !note.value.trim(); if (mine) { tag($('mail'), 'visibility', 'Посмотреть'); $('mail').removeAttribute('aria-pressed'); } tag($('own'), ...(preview ? ['arrow_back', 'Вернуться'] : mine ? ['send', 'Отправить'] : ['local_florist', 'Собрать в ответ']));
   controls.enabled = s === 'build' || s === 'gift'; controls.autoRotate = !calm && controls.enabled;
   if (s !== 'note') { fit(); paint(); }
 }
@@ -973,9 +974,10 @@ note.oninput = () => { while (pack(whole()).length > NOTE_BYTES) note.value = [.
 $('write').onclick = () => { go('note'); note.focus({ preventScroll: true }); };
 $('back').onclick = () => {
   if (!MAKER) { location.href = '?mine=in'; return; } // страница получателя собрана без мастерской
-  if (viewing || state === 'build') return album();
-  if (state === 'note') return go('build');
-  hush(); tweens.clear(); idle = preview = false; shot = null; go('build'); build(); go('note');
+  if (preview) { hush(); tweens.clear(); idle = preview = false; shot = null; main.classList.remove('dim'); if (viewing) return admire(decode(viewing.code), viewing); }
+  else if (viewing || state === 'build') return album();
+  else if (state === 'note') return go('build');
+  go('build'); build(); go('note');
 };
 if (TG?.isVersionAtLeast('6.1')) TG.BackButton.onClick(() => $('back').click());
 $('own').onclick = e => { if (!preview && !viewing) return; e.preventDefault(); if (preview) $('back').click(); else if (tab === 'out') resend(viewing.code); else leave(); }; // в предпросмотре ссылка увела бы со страницы, и букет пропал бы
@@ -1012,7 +1014,7 @@ const keys = () => { const v = visualViewport, over = innerHeight - v.height > 1
 visualViewport?.addEventListener('resize', keys);
 $('try').onclick = () => { if (wasTyping) { wasTyping = false; return document.activeElement.blur(); } preview = true; play(); };
 $('open').onclick = unseal; $('next').onclick = bloom;
-$('mail').onclick = () => { const on = main.classList.toggle('dim'); main.classList.toggle('reading', on); tag($('mail'), ...(on ? ['local_florist', 'К букету'] : ['mail', 'Записка'])); paper.classList.toggle('off', !on); $('mail').setAttribute('aria-pressed', on); controls.autoRotate = !calm && !on; };
+$('mail').onclick = () => { if (viewing && !preview && tab === 'out') { preview = true; return play(); } const on = main.classList.toggle('dim'); main.classList.toggle('reading', on); tag($('mail'), ...(on ? ['local_florist', 'К букету'] : ['mail', 'Записка'])); paper.classList.toggle('off', !on); $('mail').setAttribute('aria-pressed', on); controls.autoRotate = !calm && !on; };
 // Записка едет в самой ссылке, сервер её не хранит; прочитает её любой, у кого есть ссылка.
 let sent = {}; // тот же букет, отправленный второй раз, идёт под тем же номером
 const number = async () => { const body = encode(); if (TG && sent.body !== body) { await mayWrite(); sent = { body, id: (await tell('/sent', { anon: hidden() })).id }; if (!sent.id) sent.body = ''; } return sent.id; };
