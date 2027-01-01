@@ -37,7 +37,7 @@
   .round { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; }
   .round[aria-pressed="true"] { background: rgba(255, 255, 255, .24); }
   .corner { position: absolute; top: calc(var(--t) + 24px); width: 48px; height: 48px; }
-  .left { left: 24px; } .right { right: 24px; } #style { right: 80px; } #undo { right: 136px; } #mail { flex: none; height: 56px; padding: 0 20px; border-radius: 28px; } #mail[aria-pressed="true"] { background: rgba(255, 255, 255, .24); } #try { width: auto; padding: 0 20px; border-radius: 24px; }
+  .left { left: 24px; } .right { right: 24px; } #style { right: 24px; } #undo { right: 80px; } #mail { flex: none; height: 56px; padding: 0 20px; border-radius: 28px; } #try { width: auto; padding: 0 20px; border-radius: 24px; }
   i { font: 700 22px/1 'Material Symbols Rounded'; font-feature-settings: 'liga'; -webkit-font-smoothing: antialiased; }
   .main { flex: 1; display: grid; place-items: center; height: 56px; border-radius: 28px; color: #1b1b20; text-decoration: none; background: linear-gradient(180deg, color-mix(in srgb, var(--accent), #fff 24%), var(--accent));
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), inset 0 -8px 14px rgba(0, 0, 0, .07), 0 8px 20px rgba(0, 0, 0, .16); transition: opacity .3s; }
@@ -54,6 +54,8 @@
   #add { flex: none; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: #f2f2f4; color: #1b1b20; box-shadow: 0 8px 20px rgba(0, 0, 0, .25); transition: transform .2s; }
   #add i { font-size: 30px; }
   #add:active { transform: scale(.94); }
+  .reading :is(#own, #drop, #who, #sound) { display: none; }
+  .reading #mail { flex: 1; }
   #who { position: absolute; left: 80px; right: 80px; top: calc(var(--t) + 24px); height: 48px; display: grid; align-content: center; text-align: center; pointer-events: none; }
   #who b, #who span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 500; line-height: 24px; }
   #who span { font-size: 13px; line-height: 18px; opacity: .7; }
@@ -96,7 +98,7 @@
   #album h2 { margin: 0; font-size: min(32px, 8.1vw); line-height: 48px; font-weight: 500; letter-spacing: -.035em; }
   #cards { flex: 1; overflow-y: auto; margin: 0 -24px; padding: 0 24px calc(max(var(--b), 16px) + 80px); display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-content: start; scrollbar-width: none; }
   #cards::-webkit-scrollbar { display: none; }
-  .card { min-width: 0; padding: 8px 16px 14px; border-radius: 28px; text-align: left; display: grid; gap: 2px; }
+  .card { min-width: 0; padding: 8px 16px 14px; border-radius: 28px; text-align: left; display: grid; gap: 2px; align-content: start; }
   .card:active { transform: scale(.97); }
   .card canvas { width: 100%; aspect-ratio: 1; }
   .card b, .card span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 500; line-height: 22px; }
@@ -130,7 +132,7 @@
   <button id="back" class="round corner left glass off" data-on="build note letter read gift" aria-label="Назад"><i aria-hidden="true">arrow_back</i></button>
   <button id="try" class="corner right glass off" data-on="note" aria-label="Посмотреть, как увидит получатель">Посмотреть</button>
   <button id="drop" class="round corner right glass off" data-on="gift" aria-label="Удалить букет"><i aria-hidden="true">delete</i></button>
-  <button id="sound" class="round corner right glass off" data-on="build letter read gift" aria-label="Звук"><i aria-hidden="true">volume_up</i></button>
+  <button id="sound" class="round corner right glass off" data-on="album letter read" aria-label="Звук"><i aria-hidden="true">volume_up</i></button>
   <section id="sheet" class="glass" data-on="build">
     <div id="reel" class="reel"></div>
     <div id="tones" role="group" aria-label="Цвет цветка"></div>
@@ -686,15 +688,15 @@ function rustle(len, from, to, vol, at = 0, paper) {
 const hush = () => { ac?.close(); ac = null; };
 
 function go(s) {
-  state = main.dataset.s = s; main.classList.remove('looks'); $('style').setAttribute('aria-pressed', false); $('mail').setAttribute('aria-pressed', false);
+  state = main.dataset.s = s; main.classList.remove('looks', 'reading'); $('style').setAttribute('aria-pressed', false); $('mail').setAttribute('aria-pressed', false); $('mail').textContent = 'Записка';
   main.classList.toggle('dim', s === 'note');
   document.querySelectorAll('[data-on]').forEach(el => el.classList.toggle('off', !el.dataset.on.split(' ').includes(s)));
   const back = s === 'build' || s === 'note' || preview || viewing || (s === 'gift' && !MAKER); // меню только у списка букетов, со всех остальных экранов ведёт «Назад» if (TG?.isVersionAtLeast('6.1')) { TG.BackButton[back ? 'show' : 'hide'](); $('back').hidden = true; } else if (!back) $('back').classList.add('off');
   $('undo').classList.toggle('off', s !== 'build' || !stems.length); $('style').classList.toggle('off', s !== 'build' || !stems.length);
   $('phrase').classList.toggle('off', s !== 'letter' && (s !== 'build' || stems.length > 0));
   $('tabs').classList.toggle('out', tab === 'out'); document.querySelectorAll('#tabs button').forEach(b => b.dataset.to === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
-  $('drop').classList.toggle('off', s !== 'gift' || !viewing); if (viewing) $('sound').classList.add('off');
-  const mine = viewing && tab === 'out', [label, name] = $('who').children; label.textContent = mine ? 'Ты отправил' : 'От кого'; name.textContent = mine ? dated(viewing.at) : $('from').value.trim() || 'Без подписи';
+  $('drop').classList.toggle('off', s !== 'gift' || !viewing);
+  const mine = viewing && tab === 'out', [label, name] = $('who').children; label.textContent = mine ? 'Ты отправил' : 'От кого'; name.textContent = mine ? dated(viewing.at) : $('from').value.trim(); $('who').hidden = !name.textContent;
   note.readOnly = $('from').readOnly = s !== 'note'; $('sign').hidden = s !== 'note' && !$('from').value.trim(); count(); $('mail').hidden = !note.value.trim(); $('own').textContent = preview ? 'Вернуться' : mine ? 'Отправить ещё раз' : 'Собрать в ответ';
   controls.enabled = s === 'build' || s === 'gift'; controls.autoRotate = !calm && controls.enabled;
   if (s !== 'note') { fit(); paint(); }
@@ -822,7 +824,7 @@ async function album() {
   if (my !== round || state !== 'album') return;
   if (!items.length) return say(tab === 'in' ? 'Здесь появятся букеты, которые тебе пришлют' : 'Здесь появятся букеты, которые ты отправишь');
   const cards = items.map(x => {
-    const b = decode(x.code), line = b.text.split('\n')[0] || 'Без записки', rows = tab === 'in' ? [b.from || 'Без подписи', line, dated(x.at)] : [line, dated(x.at)], el = button('cards', 'card glass', '<canvas width="320" height="320"></canvas><b></b>' + '<span></span>'.repeat(rows.length - 1), '', () => admire(b, x));
+    const b = decode(x.code), line = b.text.split('\n')[0] || 'Без записки', rows = tab === 'in' && b.from ? [b.from, line, dated(x.at)] : [line, dated(x.at)], el = button('cards', 'card glass', '<canvas width="320" height="320"></canvas><b></b>' + '<span></span>'.repeat(rows.length - 1), '', () => admire(b, x));
     rows.forEach((t, i) => { el.children[i + 1].textContent = t; }); return [el, b];
   });
   for (const [el, b] of cards) { // рисуем по одному: список листается, пока букеты появляются
@@ -935,7 +937,7 @@ $('drop').onclick = async () => {
 };
 $('try').onclick = () => { preview = true; play(); };
 $('open').onclick = unseal; $('next').onclick = bloom;
-$('mail').onclick = () => { const on = main.classList.toggle('dim'); paper.classList.toggle('off', !on); $('mail').setAttribute('aria-pressed', on); controls.autoRotate = !calm && !on; };
+$('mail').onclick = () => { const on = main.classList.toggle('dim'); main.classList.toggle('reading', on); $('mail').textContent = on ? 'К букету' : 'Записка'; paper.classList.toggle('off', !on); $('mail').setAttribute('aria-pressed', on); controls.autoRotate = !calm && !on; };
 // Записка едет в самой ссылке и на наш сервер не попадает; прочитает её любой, у кого есть ссылка.
 let sent = {}; // тот же букет, отправленный второй раз, идёт под тем же номером
 const number = async () => { const body = encode(); if (TG && sent.body !== body) { await mayWrite(); sent = { body, id: (await tell('/sent')).id }; if (!sent.id) sent.body = ''; } return sent.id; };
@@ -965,7 +967,7 @@ if (MAKER) {
   $('from').value = localStorage.getItem('from') ?? TG?.initDataUnsafe.user?.first_name.slice(0, 20) ?? '';
   if (draft) { stems = draft.stems; look = draft.look; note.value = draft.text; }
   go('build'); thumbs(); build(); mark();
-  const mine = new URLSearchParams(location.search).get('mine'); if (mine) { tab = mine === 'out' ? 'out' : 'in'; album(); } // сюда ведут кнопки из сообщений бота
+  const mine = new URLSearchParams(location.search).get('mine'); if (mine) { $('phrase').style.transition = 'none'; tab = mine === 'out' ? 'out' : 'in'; album(); } // сюда ведут кнопки из сообщений бота
   [1, 2, 3].forEach(i => grow(PLANTS[i]).catch(() => {})); // видимые в ленте качаем сразу вместе
   (async () => { for (const pl of PLANTS) if (!pl.c) { await grow(pl); while (state !== 'build' || move) await new Promise(ok => setTimeout(ok, 300)); thumbs(); mark(); } })().catch(() => {}); // остальные цветы догружаются, пока человек собирает букет; снимок для ленты не должен попасть в чужую сцену
 } else { wear(got); play(); }
