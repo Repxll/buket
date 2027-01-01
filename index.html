@@ -355,16 +355,16 @@ const flowerMat = new THREE.ShaderMaterial({
 });
 // Поле точек вокруг букета, как на главном экране: в каждой клетке фона точка наименьшего размера, к низу и краям точки крупнее и ярче.
 // Клетка та же, что у сетки букета, поэтому букет стоит в поле, а не поверх него.
-const FU = { uSide: { value: new THREE.Vector2(1, 1) }, uView: { value: new THREE.Vector2() }, uTint: { value: new THREE.Vector3() }, uRise: { value: 0 }, uSat: { value: 1 } };
+const FU = { uSide: { value: new THREE.Vector2(1, 1) }, uView: { value: new THREE.Vector2() }, uTint: { value: new THREE.Vector3() }, uSat: { value: 1 } };
 const FIELD = `
-    uniform vec2 uView, uSide; uniform vec3 uTint; uniform float uRise; // uSide: совпадает ли левый и правый край сцены с краем экрана; где нет, поле сходит на нет, иначе виден срез
+    uniform vec2 uView, uSide; uniform vec3 uTint; // uSide: совпадает ли левый и правый край сцены с краем экрана; где нет, поле сходит на нет, иначе виден срез
     float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
     float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1., 0.)), f.x), mix(hash(i + vec2(0., 1.)), hash(i + vec2(1., 1.)), f.x), f.y); }
     vec4 field(vec2 c, float cell, float sq) {
       vec2 id = floor(c), uv = (id + .5) * cell / uView; float asp = uView.x / uView.y; vec2 q = vec2(uv.x * asp, uv.y);
       float h1 = hash(id), h2 = hash(id + 17.), n = .6 * noise(q * 2.2) + .4 * noise(q * 5.1);
-      float low = smoothstep(uRise + .1 * (n - .5), uRise - .26, uv.y), side = max(uSide.x * smoothstep(.12, 0., uv.x * asp), uSide.y * smoothstep(.12, 0., (1. - uv.x) * asp)) * smoothstep(.85, .5, uv.y);
-      float amb = .15 * (.25 + .75 * smoothstep(.35, .8, n)), E = 1. - (1. - .5 * low) * (1. - .35 * side) * (1. - amb);
+      float side = max(uSide.x * smoothstep(.12, 0., uv.x * asp), uSide.y * smoothstep(.12, 0., (1. - uv.x) * asp)) * smoothstep(.85, .5, uv.y);
+      float amb = .15 * (.25 + .75 * smoothstep(.35, .8, n)), E = 1. - (1. - .35 * side) * (1. - amb);
       float s = 1.03 * (.3 + .7 * E) * (.6 + .4 * h2), a = .85 * smoothstep(0., .6, E) * smoothstep(h1 * .7, h1 * .7 + .25, E);
       vec2 g = (fract(c) - .5) / s; a *= smoothstep(.5, .5 - 1. / (s * cell), sq > .5 ? max(abs(g.x), abs(g.y)) : length(g));
       vec2 g0 = (fract(c) - .5) / .31; a = max(a, .38 * smoothstep(.5, .5 - 1. / (.31 * cell), sq > .5 ? max(abs(g0.x), abs(g0.y)) : length(g0)));
@@ -507,7 +507,7 @@ function draw(v, fd = fitDist) {
   fu.uContrast.value = v.contrast; fu.uGain.value = v.gain; fu.uFloor.value = v.floor; fu.uWhite.value = v.white; fu.uPale.value = v.pale; fu.uRim.value = v.rim;
   fu.uSat.value = 1; FU.uSat.value = v.sat; renderer.setRenderTarget(null); renderer.clear();
   if (v.glow > 0) wash(8, v.glowR * DPR, Math.min(1, v.glow * 2.08), v.sat * 1.25, 3.4 * DPR * K, Math.min(1, Math.max(.15, 9000 / total)));
-  FU.uView.value.set(view.width, view.height); FU.uRise.value = COVER_BOTTOM * DPR / view.height + .18;
+  FU.uView.value.set(view.width, view.height);
   if (v.under > 0) { // подложка: сам цветок сплошным цветом под знаками
     fu.uFloor.value = .3; fu.uWhite.value = 0; fu.uContrast.value = 1; fu.uGain.value = 1.15;
     wash(2, v.underBlur * DPR, v.under, v.sat * 1.2, 3.4 * DPR * K, .5);
@@ -1042,11 +1042,17 @@ visualViewport?.addEventListener('resize', keys);
 $('try').onclick = () => { if (wasTyping) { wasTyping = false; return document.activeElement.blur(); } preview = true; play(); };
 $('open').onclick = unseal; $('next').onclick = bloom;
 $('mail').onclick = () => { const on = main.classList.toggle('dim'); main.classList.toggle('reading', on); tag($('mail'), ...(on ? ['local_florist', 'К букету'] : ['mail', 'Записка'])); paper.classList.toggle('off', !on); $('mail').setAttribute('aria-pressed', on); controls.autoRotate = !calm && !on; };
-// Записка едет в самой ссылке и на наш сервер не попадает; прочитает её любой, у кого есть ссылка.
+// Записка едет в самой ссылке, сервер её не хранит; прочитает её любой, у кого есть ссылка.
 let sent = {}; // тот же букет, отправленный второй раз, идёт под тем же номером
 const number = async () => { const body = encode(); if (TG && sent.body !== body) { await mayWrite(); sent = { body, id: (await tell('/sent', { anon: hidden() })).id }; if (!sent.id) sent.body = ''; } return sent.id; };
 const linkTo = c => `https://t.me/${BOT}?startapp=${c}`;
-async function share(url) { // true: ссылка ушла в выбор чата или в буфер
+// Карточка с конвертом и кнопкой вместо голого адреса. Ответ: '' ушла, USER_DECLINED передумали, остальное: карточкой не вышло.
+async function card(c) {
+  if (!TG.isVersionAtLeast('8.0')) return 'UNSUPPORTED'; const { id } = await tell('/card', { code: c }); if (!id) return 'NO_CARD';
+  return new Promise(ok => { const end = e => { TG.offEvent('shareMessageSent', end); TG.offEvent('shareMessageFailed', end); ok(e?.error ?? ''); }; TG.onEvent('shareMessageSent', end); TG.onEvent('shareMessageFailed', end); TG.shareMessage(id); });
+}
+async function share(c) { // true: букет ушёл в чат, в выбор чата или в буфер
+  const url = linkTo(c); if (TG) { const no = await card(c); if (!no) return true; if (no === 'USER_DECLINED') return false; await shelve('out', c); } // старые версии Telegram закрывают приложение, как только открылся выбор чата
   if (TG) { TG.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent('Тебе букет и записка. Нажми, чтобы открыть')}`); return true; }
   if (navigator.share && matchMedia('(pointer: coarse)').matches) { try { await navigator.share({ url }); return true; } catch (e) { if (e.name === 'AbortError') return false; } }
   try { await navigator.clipboard.writeText(url); toast('Ссылка скопирована'); } catch { prompt('Скопируй ссылку', url); } // без доступа к буферу показываем ссылку текстом
@@ -1062,7 +1068,7 @@ async function viaBot(body, kept) { // kept: сохранить букет, ко
   await kept(r.code); toast('Бот напишет тебе, когда доставит букет');
 }
 async function resend(c) {
-  const way = decode(c).from === ANON ? await askWay() : 'link'; if (way === 'link') share(linkTo(c)); else if (way === 'bot') viaBot(c, async () => {});
+  const way = decode(c).from === ANON ? await askWay() : 'link'; if (way === 'link') share(c); else if (way === 'bot') viaBot(c, async () => {});
 }
 async function done(c) {
   await shelve('out', c); if (state !== 'note' || !(await shelf()).some(x => x.code === c)) return; // не сохранился: оставляем черновик
@@ -1072,8 +1078,8 @@ $('send').onclick = async () => {
   const b = $('send'); b.disabled = true;
   try {
     const way = TG && hidden() ? await askWay() : 'link'; if (way === 'bot') return await viaBot(encode(), done); if (way !== 'link') return;
-    const c = encode(await number()); if (TG) await shelve('out', c); // старые версии Telegram закрывают приложение, как только открылся выбор чата
-    if (await share(linkTo(c))) await done(c);
+    const c = encode(await number());
+    if (await share(c)) await done(c);
   } catch (e) { console.warn(e); } finally { b.disabled = false; }
 };
 renderer.domElement.addEventListener('webglcontextrestored', () => { dirty = true; }); // телефон отбирает видеопамять у свёрнутого приложения
