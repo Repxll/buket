@@ -5,10 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#101013">
 <title>Букет</title>
+<link rel="modulepreload" href="./vendor/three.min.js">
+<link rel="preload" href="./vendor/Onest-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" media="print" onload="this.media = 'all'; document.documentElement.classList.add('icons')" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,700,1,0&amp;icon_names=add,arrow_back,delete,local_florist,mail,palette,send,undo,volume_off,volume_up&amp;display=block">
 <script src="./vendor/telegram-web-app.js"></script>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Onest:wght@400;500&display=swap');
-  @import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,700,1,0&icon_names=add,arrow_back,delete,local_florist,mail,palette,send,undo,volume_off,volume_up&display=block');
+  @font-face { font-family: Onest; font-weight: 100 900; font-display: swap; src: url('./vendor/Onest-cyrillic.woff2') format('woff2'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+  @font-face { font-family: Onest; font-weight: 100 900; font-display: swap; src: url('./vendor/Onest-latin.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212, U+FEFF, U+FFFD; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   :root { --text: #f2f2f4; color-scheme: dark; }
   body { margin: 0; height: 100dvh; display: grid; place-items: center; overflow: hidden; font: 500 16px/1.4 Onest, system-ui, sans-serif; color: var(--text); background: #0b0b0e; }
@@ -38,6 +41,7 @@
   .round[aria-pressed="true"] { background: rgba(255, 255, 255, .24); }
   .corner { position: absolute; top: calc(var(--t) + 24px); width: 48px; height: 48px; }
   .left { left: 24px; } .right { right: 24px; } #style { right: 24px; } #undo { right: 80px; } #mail { flex: none; height: 56px; padding: 0 20px; border-radius: 28px; } #try { width: auto; padding: 0 20px; border-radius: 24px; }
+  html:not(.icons) i { visibility: hidden; } /* пока значки не загрузились, на их месте видны английские слова */
   i { font: 700 22px/1 'Material Symbols Rounded'; font-feature-settings: 'liga'; -webkit-font-smoothing: antialiased; }
   .main { flex: 1; display: grid; place-items: center; height: 56px; border-radius: 28px; color: #1b1b20; text-decoration: none; background: #f2f2f4;
     box-shadow: 0 8px 20px rgba(0, 0, 0, .16); transition: opacity .3s; }
@@ -59,7 +63,7 @@
   #who { position: absolute; left: 80px; right: 80px; top: calc(var(--t) + 24px); height: 48px; display: grid; align-content: center; text-align: center; pointer-events: none; }
   #who b, #who span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 500; line-height: 24px; }
   #who span { font-size: 13px; line-height: 18px; opacity: .7; }
-  #say { position: absolute; left: 24px; right: 24px; top: calc(var(--t) + 28px); z-index: 1; margin: 0 auto; width: fit-content; padding: 10px 18px; border-radius: 22px; font-size: 15px; line-height: 20px; text-align: center; background: #f2f2f4; color: #1b1b20; box-shadow: 0 8px 24px rgba(0, 0, 0, .25); transition: opacity .25s, visibility .25s; pointer-events: none; }
+  #say { position: absolute; left: 24px; right: 24px; top: calc(var(--t) + 84px); z-index: 1; margin: 0 auto; width: fit-content; padding: 10px 18px; border-radius: 22px; font-size: 15px; line-height: 20px; text-align: center; background: #f2f2f4; color: #1b1b20; box-shadow: 0 8px 24px rgba(0, 0, 0, .25); transition: opacity .25s, visibility .25s; pointer-events: none; }
   #sheet { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 24px calc(var(--b) + 34px); border-radius: 36px 36px 0 0; display: grid; gap: 10px; -webkit-backdrop-filter: blur(20px) saturate(1.3); backdrop-filter: blur(20px) saturate(1.3); }
   #sheet .main { width: 100%; }
   .reel { display: flex; gap: 4px; height: 88px; margin: 0 -24px; padding: 0 20px; overflow-x: auto; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent); }
@@ -94,7 +98,8 @@
   #from { flex: 1; min-width: 0; height: 44px; padding: 0; border: 0; outline: 0; background: none; color: inherit; font: inherit; caret-color: var(--ink); text-overflow: ellipsis; }
   #from::placeholder { color: inherit; opacity: .6; }
   #paper.off #from[readonly] { opacity: 0; }
-  #left { position: absolute; right: 24px; bottom: 64px; font-size: 13px; opacity: .7; }
+  #left { position: absolute; right: 28px; bottom: 8px; line-height: 48px; font-size: 13px; opacity: .7; }
+  #sign:has(+ #left:not(:empty)) { padding-right: 60px; }
   #left:empty { display: none; }
   #album { position: absolute; inset: 0; padding: calc(var(--t) + 24px) 24px 0; display: flex; flex-direction: column; gap: 16px; }
   #album h2 { margin: 0; font-size: min(32px, 8.1vw); line-height: 48px; font-weight: 500; letter-spacing: -.035em; }
@@ -107,12 +112,13 @@
   .card span { font-size: 13px; line-height: 18px; opacity: .7; }
   .empty { grid-column: 1 / -1; margin: 30vh auto 0; max-width: 260px; text-align: center; opacity: .8; }
   [data-s="album"] #stage { opacity: 0; transition: none; pointer-events: none; }
+  @media (max-height: 460px) { /* открыта клавиатура: место отдаём записке */
+    [data-s="note"] #paper { top: calc(var(--t) + 80px); height: calc(100% - var(--t) - 156px); }
+    [data-s="note"] #note { padding-top: 16px; } [data-s="note"] .foot { bottom: 10px; }
+  }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   @media (prefers-reduced-motion: reduce) { * { transition-duration: .01s !important; transition-delay: 0s !important; } }
 </style>
-<script type="importmap">
-{ "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/" } }
-</script>
 </head>
 <body>
 <main>
@@ -154,12 +160,20 @@
 </main>
 <script>
   const code = /^\?(new|mine)/.test(location.search) ? '' : Telegram.WebApp.initDataUnsafe.start_param || (location.hash.match(/[#&]b=([\w-]+)/) || [])[1] || ''; // букет, с которым страницу открыли
+  // Файлы цветов качаем сразу, не дожидаясь библиотеки, и храним на устройстве: второй запуск идёт без сети. Поменялся файл: меняй и имя.
+  const FILES = ['rose', 'poppy', 'lotus', 'thistle', 'barrel', 'peony', 'gerbera', 'tulip', 'sunflower', 'lavender'], bins = {}; // порядок как в PLANTS
+  const bin = f => bins[f] ||= (async () => {
+    const url = `models/${f}.q3.bin`, box = await window.caches?.open('models').catch(() => {}), kept = await box?.match(url); if (kept) return kept.arrayBuffer();
+    const res = await fetch(url); if (!res.ok) throw Error(res.status); box?.put(url, res.clone()).catch(() => {}); return res.arrayBuffer();
+  })().finally(() => { delete bins[f]; });
+  const need = ((code || localStorage.getItem('draft') || '').match(/^\d((?:\d\d)+)-/)?.[1].match(/../g) || []).map(x => FILES[x[0]]);
+  (code && need.length ? need : ['rose', ...need]).forEach(f => bin(f)?.catch(() => {}));
   if (location.search.startsWith('?mine')) document.getElementById('sheet').classList.add('off'); // ведут сразу в раздел, мастерская не мелькает
   if (/^\d{3,}-/.test(code)) { document.getElementById('phrase').innerHTML = '<span>Тебе письмо.</span>Ещё пара секунд'; document.getElementById('sheet').classList.add('off'); } // у получателя мастерская не мелькает, пока грузятся цветы
 </script>
 <script type="module">
-import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import * as THREE from './vendor/three.min.js'; // собран из three-used.js, команда там же
+const { OrbitControls } = THREE;
 
 const $ = id => document.getElementById(id), MAX_STEMS = 15, DPR = Math.min(devicePixelRatio, 2);
 let state = 'build';
@@ -443,13 +457,15 @@ const frame = (y, dist, exact) => {
 let shot = null; // куда кадр наведён сейчас
 let dirty = true; // dirty: кадр устарел без движения камеры (новый букет, другой стиль, другой размер сцены)
 let COVER_TOP = 0, COVER_BOTTOM = 0, cover = 1; // сколько сцены закрыто сверху и снизу на этом экране: букет стоит посередине свободной части
+const targets = new Map(); // цель рендера на размер сетки
 const fit = () => {
-  const w = stage.clientWidth, h = stage.clientHeight, low = state === 'build' ? $('sheet') : state === 'gift' || state === 'bloom' ? $('own') : null;
+  const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; // приложение свёрнуто
+  const low = state === 'build' ? $('sheet') : state === 'gift' || state === 'bloom' ? $('own') : null;
   COVER_BOTTOM = low ? stage.getBoundingClientRect().bottom - low.getBoundingClientRect().top : 0; COVER_TOP = low ? 84 : 0; FU.uSide.value.set(1, 1);
-  renderer.setSize(w, h, false); view.width = w * DPR; view.height = h * DPR; camera.aspect = w / h; camera.setViewOffset(w, h, 0, -(COVER_TOP - COVER_BOTTOM) / 2, w, h); dirty = true; cover = h / (h - COVER_TOP - COVER_BOTTOM);
+  if (view.width !== (w * DPR | 0) || view.height !== (h * DPR | 0)) { renderer.setSize(w, h, false); view.width = w * DPR; view.height = h * DPR; targets.forEach(t => t.dispose()); targets.clear(); } // клавиатура меняет высоту: прежние заготовки копились в памяти
+  camera.aspect = w / h; camera.setViewOffset(w, h, 0, -(COVER_TOP - COVER_BOTTOM) / 2, w, h); dirty = true; cover = h / (h - COVER_TOP - COVER_BOTTOM);
 };
 
-const targets = new Map(); // цель рендера на размер сетки
 const BLUR = 'filter' in ctx, SHRINK = BLUR ? 4 : 14; // Safari не умеет filter у холста: насыщенность там даёт css, свечение размывается уменьшением
 const glowC = document.createElement('canvas'), gx = glowC.getContext('2d');
 const show = () => { flowerMat.uniformsNeedUpdate = true; renderer.render(flowerScene, camera); }; // иначе three не перечитает uniforms у материала, который рисуется дважды подряд
@@ -519,14 +535,12 @@ const whole = () => note.value.trim() + ($('from').value.trim() ? '\x01' + $('fr
 const encode = (id = '_'.repeat(20)) => `${look}${stems.map(st => st.join('')).join('')}-${id}${btoa(String.fromCharCode(...pack(whole()))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`;
 const decode = c => { const m = c?.match(/^(\d)((?:\d\d)*)-([\w-]{20})([\w-]*)$/); if (!m) return null; const [text, from = ''] = unpack(m[4]).split('\x01'); return { id: m[3], look: +m[1] in VARIANTS ? +m[1] : 5, stems: (m[2].match(/\d\d/g) || []).map(x => [+x[0], +x[1]]).filter(([a, b]) => a < PLANTS.length && b < TONES.length).slice(0, MAX_STEMS), text: text.slice(0, 280), from: from.slice(0, 20) }; };
 const got = decode(code), MAKER = !got?.stems.length, draft = MAKER ? decode(localStorage.getItem('draft')) : null;
-// сжатые файлы из pack-points.mjs, 12 байт на точку; разворачиваем в те же 8 чисел, что в файлах лаборатории
 const grow = pl => pl.ready ||= fetchPlant(pl).catch(e => { pl.ready = null; throw e; });
 async function fetchPlant(pl) {
-  const res = await fetch(`models/${pl.file}.q.bin`); if (!res.ok) throw Error(res.status);
-  const q = new DataView(await res.arrayBuffer()), n = q.byteLength / 12, d = new Float32Array(n * 8);
-  for (let i = 0; i < n; i++) { const o = i * 8, b = i * 12;
-    for (let k = 0; k < 3; k++) { d[o + k] = q.getInt16(b + k * 2, true) / 32767 * 8; d[o + 3 + k] = q.getInt8(b + 6 + k) / 127; }
-    d[o + 6] = q.getUint8(b + 9); d[o + 7] = q.getUint8(b + 10) / 255; }
+  const q = new Int8Array(await bin(pl.file)), n = q.length / 11, d = new Float32Array(n * 8); // столбцы из pack-columns.mjs
+  for (let i = 0; i < n; i++) { const o = i * 8;
+    for (let k = 0; k < 3; k++) { d[o + k] = (q[n * k * 2 + i] << 8 | q[n * (k * 2 + 1) + i] & 255) / 32767 * 8; d[o + 3 + k] = q[n * (6 + k) + i] / 127; }
+    d[o + 6] = q[n * 9 + i]; d[o + 7] = (q[n * 10 + i] & 255) / 255; }
   // низ соцветия у каждого растения свой: ниже него стебель вытягиваем, выше не трогаем, иначе нижние лепестки отрываются
   pl.yb = 9; for (let i = 0; i < d.length; i += 8) if (d[i + 6] === 0 && d[i + 1] < pl.yb && !(d[i + 1] < pl.trim)) pl.yb = d[i + 1];
   pl.s = HEAD / (pl.yb * STRETCH + pl.headY - pl.yb);
@@ -547,6 +561,9 @@ const turner = (phi, theta) => { const cp = Math.cos(phi), sp = Math.sin(phi), c
 const hue = (r, g, b, a) => { const c = Math.cos(a), k = (1 - c) / 3, w = Math.sin(a) * .57735;
   return [Math.max(0, r * (c + k) + g * (k - w) + b * (k + w)), Math.max(0, r * (k + w) + g * (c + k) + b * (k - w)), Math.max(0, r * (k - w) + g * (k + w) + b * (c + k))]; };
 const rgb = c => c.map(x => x / 255), blend = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
+// Общий буфер под точки: обычный массив на сотни тысяч точек рос рывками и подвешивал телефон при каждом новом цветке. Содержимое живёт до следующего clear.
+const pool = { data: new Float32Array(N * 120000), length: 0, clear() { this.length = 0; return this; },
+  room() { const at = this.length; if (at + N > this.data.length) { const big = new Float32Array(this.data.length * 2); big.set(this.data); this.data = big; } this.length += N; return at; }, points() { return this.data.subarray(0, this.length); } };
 // Точки одного стебля. Стебель выпрямлен и вытянут в stretch раз (соцветие при этом не меняется), растение повёрнуто по азимуту phi
 // и наклонено от оси букета на theta вокруг точки перевязки. out получает по 24 числа на точку: место, нормаль, часть, тень, цвет на свету, цвет в тени, центр соцветия, прежнее место, цвет бумаги и очередь вылета из записки.
 // headOnly: только места точек соцветия, для замера.
@@ -606,7 +623,7 @@ function stem(pl, tone, phi, theta, stretch, out, headOnly, others = [], prev) {
       l0 = (c[0] * k0 + .62 * a + .16 * b) * h; l1 = (c[1] * k0 + .68 * a + .42 * b) * h; l2 = (c[2] * k0 + .26 * a + .36 * b) * h;
     }
     const f = was ? was(fx, fy, fz, head) : prev ? [p[0] * .3, p[1] * .3 - .5, p[2] * .3] : p;
-    out.push(p[0], p[1] + BIND, p[2], nr[0], nr[1], nr[2], part, sh, l0, l1, l2, c[3], c[4], c[5], hc[0], hc[1], hc[2], f[0], f[1] + BIND, f[2], 0, 0, 0, 0); // без разворота массивов: точек сотни тысяч
+    const w = out.room(), b = out.data; b[w] = p[0]; b[w + 1] = p[1] + BIND; b[w + 2] = p[2]; b[w + 3] = nr[0]; b[w + 4] = nr[1]; b[w + 5] = nr[2]; b[w + 6] = part; b[w + 7] = sh; b[w + 8] = l0; b[w + 9] = l1; b[w + 10] = l2; b[w + 11] = c[3]; b[w + 12] = c[4]; b[w + 13] = c[5]; b[w + 14] = hc[0]; b[w + 15] = hc[1]; b[w + 16] = hc[2]; b[w + 17] = f[0]; b[w + 18] = f[1] + BIND; b[w + 19] = f[2]; b[w + 20] = b[w + 21] = b[w + 22] = b[w + 23] = 0;
   }
 }
 // Кактус без стебля не наклоняется вместе с букетом: стоит ровно внизу, а «наклон» раскладки для него — расстояние от середины, так кактусы встают кучкой рядом друг с другом.
@@ -691,7 +708,7 @@ const hush = () => { ac?.close(); ac = null; };
 
 function go(s) {
   state = main.dataset.s = s; main.classList.remove('looks', 'reading'); $('style').setAttribute('aria-pressed', false); $('mail').setAttribute('aria-pressed', false); $('mail').textContent = 'Записка';
-  main.classList.toggle('dim', s === 'note');
+  main.classList.toggle('dim', s === 'note'); if (s === 'build') $('phrase').innerHTML = '<span>Собери букет.</span>Нажми на цветок'; // после предпросмотра здесь оставалось «Тебе письмо»
   document.querySelectorAll('[data-on]').forEach(el => el.classList.toggle('off', !el.dataset.on.split(' ').includes(s)));
   const back = s === 'build' || s === 'note' || preview || viewing || (s === 'gift' && !MAKER); // меню только у списка букетов, со всех остальных экранов ведёт «Назад»
   if (TG?.isVersionAtLeast('6.1')) { TG.BackButton[back ? 'show' : 'hide'](); $('back').hidden = true; } else if (!back) $('back').classList.add('off');
@@ -721,13 +738,13 @@ const sheetColor = () => blend(avg('petal'), WHITE, .84), inkColor = () => blend
 const TAN = Math.tan(14 * Math.PI / 180);
 const distOf = q => Math.max((.6 + 2.25 * q.top) * cover, q.wide * (1 / (TAN * camera.aspect) + .5));
 function gather(budget = BUDGET) {
-  const rec = [], ends = [], n = stems.length; per = Math.min(100000, budget / Math.max(n, 1) | 0);
+  const rec = pool.clear(), ends = [], n = stems.length; per = Math.min(100000, budget / Math.max(n, 1) | 0);
   // крупные цветы в центр, мелкие наружу; внутри одного вида порядок как добавляли
   const order = stems.map((st, i) => [PLANTS[st[0]].rank, i, st]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   const spots = layout(order.map(o => PLANTS[o[2][0]]));
   order.forEach(([, , st], i) => { stem(PLANTS[st[0]], TONES[st[1]], spots[i].phi, spots[i].theta, spots[i].stretch, rec, false, spots.filter((_, j) => j !== i), spotOf.get(st) || 'new'); spotOf.set(st, spots[i]); ends.push(rec.length / N); });
   const top = Math.max(2.6, ...spots.map(q => q.c[1] + q.r)), wide = Math.max(0, ...spots.map(q => Math.hypot(q.c[0], q.c[2]) + q.r));
-  return { rec, ends, order, top, wide, y1: top / 2 };
+  return { rec: rec.points(), ends, order, top, wide, y1: top / 2 };
 }
 function still() { U.uEnv.value = U.uWave.value = 0; U.uMove.value = 1; U.uSpin.value = U.uBurst.value = points.rotation.x = points.rotation.y = points.position.y = 0; }
 function build() {
@@ -900,8 +917,8 @@ async function bloom() {
 
 // Снимок одного цветка: для ленты выбора и для марки на конверте.
 function snap(i, t) {
-  const cv = document.createElement('canvas'), pl = PLANTS[i], rec = [], side = view.width, geo = points.geometry, n = total, was = camera.position.clone(), aim = controls.target.clone(), keep = [fitDist, per, U.uMove.value, U.uEnv.value, points.rotation.y]; cv.width = cv.height = 200;
-  points.geometry = new THREE.BufferGeometry(); still(); field = false; per = 20000; stem(pl, TONES[t], 0, 0, STRETCH, rec);
+  const cv = document.createElement('canvas'), pl = PLANTS[i], side = view.width, geo = points.geometry, n = total, was = camera.position.clone(), aim = controls.target.clone(), keep = [fitDist, per, U.uMove.value, U.uEnv.value, points.rotation.y]; cv.width = cv.height = 200;
+  points.geometry = new THREE.BufferGeometry(); still(); field = false; per = 20000; stem(pl, TONES[t], 0, 0, STRETCH, pool.clear()); const rec = pool.points();
   const bare = []; for (let o = 0; o < rec.length; o += N) if (pl.cut || rec[o + 6] !== 1 || (rec[o + 1] > HEAD - .3 && (pl.rank === 2 || pl.green === 'neck')) || Math.hypot(rec[o], rec[o + 2]) < .1) for (let k = 0; k < N; k++) bare.push(rec[o + k]); // без листьев: край кадра резал их по прямой
   load(bare);
   frame(HEAD - .12, 3 * view.height / view.width, FRONT.clone()); draw(VARIANTS[5], 12); // крупный план: знак берём как с дальней камеры, иначе точки мельчают в крошку
@@ -917,8 +934,16 @@ const mark = () => {
   ['undo', 'style'].forEach(id => $(id).classList.toggle('off', state !== 'build' || !stems.length)); $('phrase').classList.toggle('off', state !== 'letter' && (state !== 'build' || stems.length > 0)); dirty = true;
 };
 const shots = new Map(); // «цвет, растение» → снимок
-function thumbs() {
-  PLANTS.forEach((pl, i) => { if (!pl.c) return; const key = tone + ' ' + i; if (!shots.has(key)) shots.set(key, `url(${snap(i, tone).toDataURL()})`); picks[i].style.backgroundImage = shots.get(key); }); if (shot) frame(shot.y1, distOf(shot));
+let batch = 0;
+async function thumbs() { // по одному за кадр: все десять сразу подвешивали телефон на смене цвета
+  const my = ++batch, t = tone, put = i => { picks[i].style.backgroundImage = shots.get(t + ' ' + i); };
+  PLANTS.forEach((pl, i) => { if (shots.has(t + ' ' + i)) put(i); });
+  for (let i = 0; i < PLANTS.length; i++) {
+    if (!PLANTS[i].c || shots.has(t + ' ' + i)) continue;
+    while (state !== 'build' || move) { await new Promise(ok => setTimeout(ok, 100)); if (my !== batch) return; } // снимок не должен попасть в чужую сцену
+    shots.set(t + ' ' + i, `url(${snap(i, t).toDataURL()})`); if (shot) frame(shot.y1, distOf(shot)); put(i);
+    await new Promise(ok => setTimeout(ok)); if (my !== batch) return;
+  }
 }
 const picks = MAKER ? PLANTS.map((_, i) => button('reel', 'pick', '', '', () => { stems.push([i, tone]); sing(i, stems.length - 1); rustle(.3, 900 + Math.random() * 900, 500, .05); buzz('light'); build(); mark(); if (stems.length === MAX_STEMS) toast('Букет полный, больше цветов не поместится'); $('count').textContent = `Цветов в букете: ${stems.length}`; })) : [];
 const swatches = MAKER ? TONES.map((tn, i) => { const b = button('tones', 'tone', '', `Цвет: ${tn.name}`, () => { tone = i; thumbs(); mark(); }); b.style.setProperty('--c', `rgb(${tn.petal.join(' ')})`); return b; }) : [];
@@ -965,25 +990,29 @@ async function share(url) { // true: ссылка ушла в выбор чат�
 $('send').onclick = async () => {
   const b = $('send'); b.disabled = true;
   try {
-    const c = encode(await number()); if (!await share(linkTo(c))) return;
+    const c = encode(await number()); if (TG) await shelve('out', c); // старые версии Telegram закрывают приложение, как только открылся выбор чата
+    if (!await share(linkTo(c))) return;
     await shelve('out', c); if (state !== 'note' || !(await shelf()).some(x => x.code === c)) return; // не сохранился: оставляем черновик
     stems = []; note.value = ''; sent = {}; tab = 'out'; save(); album();
   } catch (e) { console.warn(e); } finally { b.disabled = false; }
 };
+renderer.domElement.addEventListener('webglcontextrestored', () => { dirty = true; }); // телефон отбирает видеопамять у свёрнутого приложения
 addEventListener('hashchange', () => { if (!TG) location.reload(); });
 
-await document.fonts.load('500 24px Onest');
+await Promise.race([document.fonts.load('500 24px Onest', 'Аб'), new Promise(ok => setTimeout(ok, 1500))]); // без шрифта тоже работаем
 const offline = () => { $('phrase').innerHTML = '<span>Цветы не загрузились.</span>Нажми, чтобы повторить'; $('phrase').classList.remove('off'); $('sheet').classList.add('off'); $('open').classList.remove('off'); $('open').onclick = () => location.reload(); };
 const first = MAKER ? [0, ...(draft?.stems || []).map(st => st[0])] : got.stems.map(st => st[0]);
 try { await Promise.all([...new Set(first)].map(i => grow(PLANTS[i]))); } catch (e) { offline(); throw e; }
 if (MAKER) {
-  $('phrase').innerHTML = '<span>Собери букет.</span>Нажми на цветок';
   $('from').value = localStorage.getItem('from') ?? TG?.initDataUnsafe.user?.first_name.slice(0, 20) ?? '';
   if (draft) { stems = draft.stems; look = draft.look; note.value = draft.text; }
+  const ph = $('phrase'); if (stems.length || /^\?mine/.test(location.search)) { ph.style.transition = 'none'; setTimeout(() => { ph.style.transition = ''; }, 100); } // подсказка не мигает поверх готового букета
   go('build'); thumbs(); build(); mark();
-  const mine = new URLSearchParams(location.search).get('mine'); if (mine) { $('phrase').style.transition = 'none'; tab = mine === 'out' ? 'out' : 'in'; album(); } // сюда ведут кнопки из сообщений бота
-  [1, 2, 3].forEach(i => grow(PLANTS[i]).catch(() => {})); // видимые в ленте качаем сразу вместе
-  (async () => { for (const pl of PLANTS) if (!pl.c) { await grow(pl); while (state !== 'build' || move) await new Promise(ok => setTimeout(ok, 300)); thumbs(); mark(); } })().catch(() => {}); // остальные цветы догружаются, пока человек собирает букет; снимок для ленты не должен попасть в чужую сцену
+  const mine = new URLSearchParams(location.search).get('mine'); if (mine) { tab = mine === 'out' ? 'out' : 'in'; album(); } // сюда ведут кнопки из сообщений бота
+  (async () => { // остальные цветы догружаются, пока человек собирает букет: сначала видимые в ленте, потом по одному; при обрыве связи пробуем снова
+    const fill = async pl => { while (!pl.c) { await grow(pl).catch(() => new Promise(ok => setTimeout(ok, 4000))); } thumbs(); mark(); };
+    await Promise.all(PLANTS.slice(1, 4).map(fill)); for (const pl of PLANTS) if (!pl.c) await fill(pl);
+  })();
 } else { wear(got); play(); }
 new ResizeObserver(() => { fit(); paint(); if (state === 'letter' && idle) envelope(); else if (shot && !move) frame(shot.y1, distOf(shot)); }).observe(stage);
 
