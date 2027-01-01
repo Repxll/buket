@@ -96,14 +96,14 @@
   #note.long { font-size: 18px; line-height: 26px; letter-spacing: -.01em; }
   #note::placeholder { color: inherit; opacity: .6; }
   #note[readonly]::placeholder { opacity: 0; }
-  #paper.off #note[readonly] { opacity: 0; transition: none; }
+  [data-s=letter] #paper.off #note[readonly] { opacity: 0; transition: none; }
   #sign { flex: none; display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 28px 8px; font-size: 18px; transition: opacity .8s .2s; }
   #sign span { opacity: .7; }
   #face { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; font-size: 15px; font-weight: 500; line-height: 1; color: var(--paper); background: var(--ink) center / cover; }
   #face:empty:not([style*="url"]) { display: none; }
   #from { flex: 1; min-width: 0; height: 44px; padding: 0; border: 0; outline: 0; background: none; color: inherit; font: inherit; caret-color: var(--ink); text-overflow: ellipsis; }
   #from::placeholder { color: inherit; opacity: .6; }
-  #paper.off #from[readonly] { opacity: 0; }
+  [data-s=letter] #paper.off #from[readonly] { opacity: 0; }
   #left { position: absolute; right: 28px; bottom: 8px; line-height: 48px; font-size: 13px; opacity: .7; }
   #sign:has(+ #left:not(:empty)) { padding-right: 60px; }
   #left:empty { display: none; }
@@ -947,7 +947,7 @@ async function bloom() {
   const D = calm ? 0 : 3.8; rustle(D * .6, 500, 2600, .35, 0, true); row0.forEach(([, , st], k) => sing(st[0], k, D * (.5 + 2 * turn(k)) / 3, .7));
   tween(3800, e => { U.uSpin.value = -1.9 * (1 - e); }, t => 1 - (1 - t) ** 3); await tween(3800, e => { U.uMove.value = e; }, t => t);
   const old = style(); U.uWave.value = U.uSpin.value = 0;
-  if (old !== VARIANTS[look]) { const c = view.cloneNode(); c.removeAttribute('id'); c.getContext('2d').drawImage(view, 0, 0); stage.append(c); c.animate([{ opacity: 1 }, { opacity: 0 }], calm ? 1 : 900).onfinish = () => c.remove(); } // точки букета проявляются знаками выбранного стиля
+  if (old !== VARIANTS[look]) { draw(old); const c = view.cloneNode(); c.removeAttribute('id'); c.getContext('2d').drawImage(view, 0, 0); stage.append(c); c.animate([{ opacity: 1 }, { opacity: 0 }], calm ? 1 : 900).onfinish = () => c.remove(); } // точки букета проявляются знаками выбранного стиля
   go('gift'); if (!MAKER) fresh.then(isNew => { if (!isNew) return; toast('Букет сохранён в «Мне прислали»'); if (TG) mayWrite().then(() => tell('/got', { id: got.id })); });
 }
 
