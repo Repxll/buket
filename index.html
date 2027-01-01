@@ -23,7 +23,8 @@
   main::before { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 64px var(--edge, transparent), inset 0 0 14px var(--edge, transparent); pointer-events: none; }
 
   /* что видно на каком экране, решает go() */
-  [data-on] { transition: opacity .35s, visibility .35s; }
+  [data-on] { transition: opacity .35s; }
+  .off { transition: opacity .35s, visibility .35s; } /* visibility плавно только при скрытии: иначе поле ещё невидимо, когда ему дают фокус, и клавиатура не открывается */
   [hidden] { display: none !important; }
   .off { opacity: 0; visibility: hidden; }
 
@@ -461,7 +462,7 @@ const targets = new Map(); // цель рендера на размер сетк
 const fit = () => {
   const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; // приложение свёрнуто
   const low = state === 'build' ? $('sheet') : state === 'gift' || state === 'bloom' ? $('own') : null;
-  COVER_BOTTOM = low ? stage.getBoundingClientRect().bottom - low.getBoundingClientRect().top : 0; COVER_TOP = low ? 84 : 0; FU.uSide.value.set(1, 1);
+  COVER_BOTTOM = low ? stage.getBoundingClientRect().bottom - low.getBoundingClientRect().top : 0; COVER_TOP = low ? 84 : state === 'letter' || state === 'read' ? Math.max(0, 2 * ($('phrase').offsetTop + $('phrase').offsetHeight + 24 + w * .3 - h / 2)) : 0; /* в невысоком окне конверт опускается под надпись */ FU.uSide.value.set(1, 1);
   if (view.width !== (w * DPR | 0) || view.height !== (h * DPR | 0)) { renderer.setSize(w, h, false); view.width = w * DPR; view.height = h * DPR; targets.forEach(t => t.dispose()); targets.clear(); } // клавиатура меняет высоту: прежние заготовки копились в памяти
   camera.aspect = w / h; camera.setViewOffset(w, h, 0, -(COVER_TOP - COVER_BOTTOM) / 2, w, h); dirty = true; cover = h / (h - COVER_TOP - COVER_BOTTOM);
 };
