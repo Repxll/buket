@@ -8,7 +8,7 @@
 <script src="./vendor/telegram-web-app.js"></script>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Onest:wght@400;500&display=swap');
-  @import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,700,1,0&icon_names=arrow_back,local_florist,mail,palette,undo,visibility,volume_off,volume_up&display=block');
+  @import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,700,1,0&icon_names=arrow_back,delete,local_florist,mail,palette,send,undo,volume_off,volume_up&display=block');
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   :root { --text: #f2f2f4; --accent: #e8e8ee; color-scheme: dark; }
   body { margin: 0; height: 100dvh; display: grid; place-items: center; overflow: hidden; font: 500 16px/1.4 Onest, system-ui, sans-serif; color: var(--text); background: #0b0b0e; }
@@ -29,7 +29,7 @@
   .dim #stage { filter: blur(16px); opacity: .5; }
 
   #phrase { position: absolute; left: 24px; right: 24px; top: calc(var(--t) + 96px); margin: 0; font-size: min(32px, 8.1vw); line-height: 36px; font-weight: 500; letter-spacing: -.035em; pointer-events: none; }
-  #phrase span { display: block; opacity: .55; }
+  #phrase span { display: block; opacity: .55; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   #open { position: absolute; inset: 0; width: 100%; }
 
   .glass { background: linear-gradient(180deg, rgba(255, 255, 255, .11), rgba(255, 255, 255, .03)); -webkit-backdrop-filter: blur(8px) saturate(1.3); backdrop-filter: blur(8px) saturate(1.3);
@@ -37,7 +37,7 @@
   .round { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; }
   .round[aria-pressed="true"] { background: rgba(255, 255, 255, .24); }
   .corner { position: absolute; top: calc(var(--t) + 24px); width: 48px; height: 48px; }
-  .left { left: 24px; } .right { right: 24px; } #style { right: 80px; } #undo { left: 80px; }
+  .left { left: 24px; } .right { right: 24px; } #style { right: 80px; } #mail { flex: none; height: 56px; padding: 0 20px; border-radius: 28px; } #mail[aria-pressed="true"] { background: rgba(255, 255, 255, .24); } #try { width: auto; padding: 0 20px; border-radius: 24px; }
   i { font: 700 22px/1 'Material Symbols Rounded'; font-feature-settings: 'liga'; -webkit-font-smoothing: antialiased; }
   .main { flex: 1; display: grid; place-items: center; height: 56px; border-radius: 28px; color: #1b1b20; text-decoration: none; background: linear-gradient(180deg, color-mix(in srgb, var(--accent), #fff 24%), var(--accent));
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), inset 0 -8px 14px rgba(0, 0, 0, .07), 0 8px 20px rgba(0, 0, 0, .16); transition: opacity .3s; }
@@ -45,11 +45,19 @@
   .main.alt { color: var(--text); background: rgba(255, 255, 255, .12); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1), inset 0 1px 0 rgba(255, 255, 255, .25); }
   .foot { position: absolute; left: 24px; right: 24px; bottom: calc(var(--b) + 34px); display: flex; gap: 8px; }
 
-  #sheet { position: absolute; left: 0; right: 0; bottom: 0; padding: 16px 24px calc(var(--b) + 34px); border-radius: 36px 36px 0 0; display: grid; gap: 14px; -webkit-backdrop-filter: blur(20px) saturate(1.3); backdrop-filter: blur(20px) saturate(1.3); }
+  #nav { position: absolute; left: 12px; right: 12px; bottom: calc(max(var(--b), 12px)); height: 60px; padding: 4px; display: flex; border-radius: 30px; background: rgba(16, 14, 20, .5); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+  #nav button { flex: 1; display: grid; place-content: center; justify-items: center; gap: 3px; border-radius: 26px; font-size: 13px; line-height: 16px; opacity: .7; transition: opacity .25s, background .25s; }
+  #nav [aria-current="page"] { background: rgba(255, 255, 255, .14); opacity: 1; }
+  .docked .foot { bottom: calc(max(var(--b), 12px) + 72px); }
+  #who { position: absolute; left: 80px; right: 80px; top: calc(var(--t) + 24px); height: 48px; display: grid; align-content: center; text-align: center; pointer-events: none; }
+  #who b, #who span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 500; line-height: 24px; }
+  #who span { font-size: 13px; line-height: 18px; opacity: .7; }
+  #say { position: absolute; left: 24px; right: 24px; top: calc(var(--t) + 28px); z-index: 1; margin: 0 auto; width: fit-content; padding: 10px 18px; border-radius: 22px; font-size: 15px; line-height: 20px; text-align: center; background: #f2f2f4; color: #1b1b20; box-shadow: 0 8px 24px rgba(0, 0, 0, .25); transition: opacity .25s, visibility .25s; pointer-events: none; }
+  #sheet { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 24px calc(max(var(--b), 12px) + 72px); border-radius: 36px 36px 0 0; display: grid; gap: 10px; -webkit-backdrop-filter: blur(20px) saturate(1.3); backdrop-filter: blur(20px) saturate(1.3); }
   #sheet .main { width: 100%; }
   .reel { display: flex; gap: 4px; height: 88px; margin: 0 -24px; padding: 0 20px; overflow-x: auto; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent); }
   .reel::-webkit-scrollbar { display: none; }
-  .pick { flex: none; width: 80px; height: 88px; background: center / 80px no-repeat; transition: transform .25s cubic-bezier(.25, .9, .3, 1), opacity .3s; }
+  .pick { flex: none; width: 92px; height: 88px; background: center / 88px no-repeat; /* четвёртый цветок виден наполовину: понятно, что ленту листают */ transition: transform .25s cubic-bezier(.25, .9, .3, 1), opacity .3s; }
   .pick:active { transform: scale(.88); }
   .pick:disabled { opacity: .35; cursor: default; }
   .look { flex: none; min-width: 88px; padding: 0 12px; border-radius: 24px; display: grid; align-content: center; justify-items: center; gap: 6px; font-size: 13px; line-height: 16px; white-space: nowrap; color: rgba(255, 255, 255, .7); }
@@ -62,25 +70,25 @@
   .tone[aria-pressed="true"]::before { box-shadow: 0 0 0 3px #38363f, 0 0 0 5px #fff; }
   .looks :is(#reel, #tones, #write), main:not(.looks) :is(#looks, #keep) { display: none; }
   /* лента стилей занимает место цветов и палитры, лист не меняет высоту */
-  #looks { height: 146px; align-items: center; }
+  #looks { height: 142px; align-items: center; }
   #looks .look { height: 104px; }
 
-  #paper { position: absolute; left: 24px; right: 24px; top: calc(var(--t) + 96px); height: min(420px, 100% - var(--t) - var(--b) - 222px); border-radius: 28px; background: var(--paper, #f3eff2); color: var(--ink, #2a2530); box-shadow: 0 18px 50px rgba(0, 0, 0, .22); }
-  #note { display: block; width: 100%; height: 100%; padding: 28px; resize: none; outline: 0; border-radius: inherit; font-size: 24px; line-height: 32px; letter-spacing: -.02em; caret-color: var(--ink); scrollbar-width: none; transition: opacity .8s .2s; }
+  #paper { display: flex; flex-direction: column; position: absolute; left: 24px; right: 24px; top: calc(var(--t) + 96px); height: min(420px, 100% - var(--t) - var(--b) - 222px); border-radius: 28px; background: var(--paper, #f3eff2); color: var(--ink, #2a2530); box-shadow: 0 18px 50px rgba(0, 0, 0, .22); }
+  #note { flex: 1; min-height: 0; width: 100%; padding: 28px 28px 8px; resize: none; outline: 0; border-radius: inherit; font-size: 24px; line-height: 32px; letter-spacing: -.02em; caret-color: var(--ink); scrollbar-width: none; transition: opacity .8s .2s; }
   #note.long { font-size: 18px; line-height: 26px; letter-spacing: -.01em; }
   #note::placeholder { color: inherit; opacity: .6; }
   #note[readonly]::placeholder { opacity: 0; }
   #paper.off #note[readonly] { opacity: 0; transition: none; }
-  #left { position: absolute; right: 24px; bottom: 18px; font-size: 13px; opacity: .7; }
+  #sign { flex: none; display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 28px 8px; font-size: 18px; transition: opacity .8s .2s; }
+  #sign span { opacity: .7; }
+  #from { flex: 1; min-width: 0; height: 44px; padding: 0; border: 0; outline: 0; background: none; color: inherit; font: inherit; caret-color: var(--ink); text-overflow: ellipsis; }
+  #from::placeholder { color: inherit; opacity: .6; }
+  #paper.off #from[readonly] { opacity: 0; }
+  #left { position: absolute; right: 24px; bottom: 64px; font-size: 13px; opacity: .7; }
   #left:empty { display: none; }
-  #album { position: absolute; inset: 0; padding: calc(var(--t) + 24px) 24px 0; display: flex; flex-direction: column; gap: 20px; }
-  .tabs { position: relative; display: flex; height: 48px; border-radius: 24px; }
-  .tabs::before { content: ''; position: absolute; inset: 4px 50% 4px 4px; border-radius: 20px; background: rgba(255, 255, 255, .16); transition: transform .3s cubic-bezier(.32, .72, .24, 1); }
-  .tabs.sent::before { transform: translateX(100%); }
-  .tabs button { position: relative; flex: 1; border-radius: 24px; opacity: .7; transition: opacity .3s; }
-  .tabs [aria-pressed="true"] { opacity: 1; }
-  .inset .tabs { margin-left: 56px; }
-  #cards { flex: 1; overflow-y: auto; margin: 0 -24px; padding: 0 24px calc(var(--b) + 24px); display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-content: start; scrollbar-width: none; }
+  #album { position: absolute; inset: 0; padding: calc(var(--t) + 24px) 24px 0; display: flex; flex-direction: column; gap: 16px; }
+  #album h2 { margin: 0; font-size: min(32px, 8.1vw); line-height: 48px; font-weight: 500; letter-spacing: -.035em; }
+  #cards { flex: 1; overflow-y: auto; margin: 0 -24px; padding: 0 24px calc(max(var(--b), 12px) + 84px); display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-content: start; scrollbar-width: none; }
   #cards::-webkit-scrollbar { display: none; }
   .card { min-width: 0; padding: 8px 16px 14px; border-radius: 28px; text-align: left; display: grid; gap: 2px; }
   .card:active { transform: scale(.97); }
@@ -103,18 +111,20 @@
   <button id="open" class="off" data-on="letter" aria-label="Открыть письмо"></button>
   <div id="paper" class="off" data-on="note read">
     <textarea id="note" maxlength="280" placeholder="Напиши пару слов" aria-label="Записка к букету"></textarea>
+    <label id="sign"><span>От кого:</span><input id="from" maxlength="20" placeholder="Твоё имя" autocomplete="off"></label>
     <span id="left"></span>
   </div>
-  <section id="album" class="off" data-on="album" aria-label="Мои букеты">
-    <div class="tabs glass"><button id="tab-in">Прислали</button><button id="tab-out">Собрал</button></div>
+  <section id="album" class="off" data-on="album" aria-labelledby="title">
+    <h2 id="title"></h2>
     <div id="cards"></div>
   </section>
-  <button id="mine" class="round corner left glass off" data-on="build" aria-label="Мои букеты"><i aria-hidden="true">local_florist</i></button>
+  <div id="who" class="off" data-on="gift"><span></span><b></b></div>
   <button id="undo" class="round corner left glass off" data-on="build" aria-label="Убрать последний цветок"><i aria-hidden="true">undo</i></button>
   <button id="style" class="round corner right glass off" data-on="build" aria-pressed="false" aria-label="Стиль рендера"><i aria-hidden="true">palette</i></button>
-  <button id="back" class="round corner left glass off" data-on="note letter read gift album" aria-label="Назад"><i aria-hidden="true">arrow_back</i></button>
-  <button id="try" class="round corner right glass off" data-on="note" aria-label="Посмотреть, как увидит получатель"><i aria-hidden="true">visibility</i></button>
- <button id="sound" class="round corner right glass off" data-on="build letter read gift" aria-label="Звук"><i aria-hidden="true">volume_up</i></button>
+  <button id="back" class="round corner left glass off" data-on="note letter read gift" aria-label="Назад"><i aria-hidden="true">arrow_back</i></button>
+  <button id="try" class="corner right glass off" data-on="note" aria-label="Посмотреть, как увидит получатель">Посмотреть</button>
+  <button id="drop" class="round corner right glass off" data-on="gift" aria-label="Удалить букет"><i aria-hidden="true">delete</i></button>
+  <button id="sound" class="round corner right glass off" data-on="build letter read gift" aria-label="Звук"><i aria-hidden="true">volume_up</i></button>
   <section id="sheet" class="glass" data-on="build">
     <div id="reel" class="reel"></div>
     <div id="tones" role="group" aria-label="Цвет цветка"></div>
@@ -124,12 +134,20 @@
   </section>
   <div class="foot off" data-on="note"><button class="main" id="send">Отправить</button></div>
   <div class="foot off" data-on="read"><button class="main" id="next">Дальше</button></div>
-  <div class="foot off" data-on="gift"><button class="round glass" id="mail" aria-pressed="false" aria-label="Записка"><i aria-hidden="true">mail</i></button><a class="main" id="own" href="?new">Собрать свой букет</a></div>
-  <p class="sr" id="say" aria-live="polite"></p>
+  <div class="foot off" data-on="gift"><button class="glass" id="mail" aria-pressed="false">Записка</button><a class="main" id="own" href="?new">Собрать свой букет</a></div>
+  <nav id="nav" class="off" data-on="build album gift" aria-label="Разделы">
+    <button data-to="build"><i aria-hidden="true">local_florist</i>Собрать</button>
+    <button data-to="in"><i aria-hidden="true">mail</i>Мне прислали</button>
+    <button data-to="out"><i aria-hidden="true">send</i>Я отправил</button>
+  </nav>
+  <p id="say" class="off" role="status"></p>
+  <p class="sr" id="count" aria-live="polite"></p>
 </main>
 <script>
-  const code = location.search === '?new' ? '' : Telegram.WebApp.initDataUnsafe.start_param || (location.hash.match(/[#&]b=([\w-]+)/) || [])[1] || ''; // букет, с которым страницу открыли
-  if (/^\d{3,}-/.test(code)) { document.getElementById('phrase').innerHTML = '<span>Тебе письмо.</span>'; document.getElementById('sheet').classList.add('off'); } // у получателя мастерская не мелькает, пока грузятся цветы
+  const code = /^\?(new|mine)/.test(location.search) ? '' : Telegram.WebApp.initDataUnsafe.start_param || (location.hash.match(/[#&]b=([\w-]+)/) || [])[1] || ''; // букет, с которым страницу открыли
+  if (location.search.startsWith('?mine')) document.getElementById('sheet').classList.add('off'); // ведут сразу в раздел, мастерская не мелькает
+  if (location.search.startsWith('?mine') || /^\d{3,}-/.test(localStorage.getItem('draft'))) document.getElementById('phrase').classList.add('off'); // букет уже начат, подсказка для пустого мелькнула бы
+  if (/^\d{3,}-/.test(code)) { document.getElementById('phrase').innerHTML = '<span>Тебе письмо.</span>'; document.getElementById('phrase').classList.remove('off'); document.getElementById('nav').classList.add('off'); document.getElementById('sheet').classList.add('off'); } // у получателя мастерская не мелькает, пока грузятся цветы
 </script>
 <script type="module">
 import * as THREE from 'three';
@@ -488,9 +506,10 @@ const files = new Map();
 // Букет в ссылке: цифра стиля, пары «растение, цвет», дефис, номер из 20 знаков (по нему бот узнаёт отправителя), записка. Telegram пропускает 512 знаков, поэтому кириллица идёт одним байтом, прочее (эмодзи, тире) тремя.
 const NOTE_BYTES = 345;
 const pack = t => { const b = []; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); if (c < 128) b.push(c); else if (c >= 0x400 && c < 0x460) b.push(c - 0x400 + 128); else b.push(255, c >> 8, c & 255); } return b; };
-const unpack = t => { try { const b = Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), ch => ch.charCodeAt(0)); let s = ''; for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i] < 128 ? b[i] : b[i] < 255 ? b[i] - 128 + 0x400 : b[++i] << 8 | b[++i]); return s.slice(0, 280); } catch { return ''; } };
-const encode = (id = '_'.repeat(20)) => `${look}${stems.map(st => st.join('')).join('')}-${id}${btoa(String.fromCharCode(...pack(note.value.trim()))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`;
-const decode = c => { const m = c?.match(/^(\d)((?:\d\d)*)-([\w-]{20})([\w-]*)$/); return m && { id: m[3], look: +m[1] in VARIANTS ? +m[1] : 5, stems: (m[2].match(/\d\d/g) || []).map(x => [+x[0], +x[1]]).filter(([a, b]) => a < PLANTS.length && b < TONES.length).slice(0, MAX_STEMS), text: unpack(m[4]) }; };
+const unpack = t => { try { const b = Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), ch => ch.charCodeAt(0)); let s = ''; for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i] < 128 ? b[i] : b[i] < 255 ? b[i] - 128 + 0x400 : b[++i] << 8 | b[++i]); return s; } catch { return ''; } };
+const whole = () => note.value.trim() + ($('from').value.trim() ? '\x01' + $('from').value.trim() : ''); // подпись едет после записки через знак, которого в тексте не бывает
+const encode = (id = '_'.repeat(20)) => `${look}${stems.map(st => st.join('')).join('')}-${id}${btoa(String.fromCharCode(...pack(whole()))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`;
+const decode = c => { const m = c?.match(/^(\d)((?:\d\d)*)-([\w-]{20})([\w-]*)$/); if (!m) return null; const [text, from = ''] = unpack(m[4]).split('\x01'); return { id: m[3], look: +m[1] in VARIANTS ? +m[1] : 5, stems: (m[2].match(/\d\d/g) || []).map(x => [+x[0], +x[1]]).filter(([a, b]) => a < PLANTS.length && b < TONES.length).slice(0, MAX_STEMS), text: text.slice(0, 280), from: from.slice(0, 20) }; };
 const got = decode(code), MAKER = !got?.stems.length, draft = MAKER ? decode(localStorage.getItem('draft')) : null;
 // сжатые файлы из pack-points.mjs, 12 байт на точку; разворачиваем в те же 8 чисел, что в файлах лаборатории
 const grow = pl => pl.ready ||= fetchPlant(pl).catch(e => { pl.ready = null; throw e; });
@@ -638,7 +657,21 @@ function audio() {
 function chime(i, at = 0, vol = 1) {
   if (!audio()) return;
   const t = ac.currentTime + at, k = i + 5, f = 220 * 2 ** ([0, 2, 4, 7, 9][k % 5] / 12 + Math.floor(k / 5) - .5);
-  [[f, .22, 1.3], [f * 4, .035, .25]].forEach(([hz, v, len]) => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = hz; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * vol, t + .006); g.gain.exponentialRampToValueAtTime(.0001, t + len); o.connect(g).connect(out); o.start(t); o.stop(t + len); });
+  [[f, .22, 1.3], [f * 4, .015, .25]].forEach(([hz, v, len]) => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = hz; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * vol, t + .018); g.gain.exponentialRampToValueAtTime(.0001, t + len); o.connect(g).connect(out); o.start(t); o.stop(t + len); });
+}
+// У каждого растения свой инструмент: [множитель обертона, яркость, длина, атака, сдвиг в октавах]. Высоту задаёт место цветка в букете, поэтому букет складывается в мелодию.
+const VOICES = [[1, .5, 1.8, .02, 0], [3, .25, 1.2, .012, 0], [2, .3, 2.8, .05, -1], [4, .2, .9, .012, 0], [2, .4, .8, .015, -1], [1, .4, 2.2, .025, 0], [3, .18, 1.6, .012, 1], [1, .12, 1.4, .09, 0], [1, .8, 1.4, .05, -1], [4, .12, 1.1, .012, 1]];
+const TUNE = [0, 2, 4, 3, 5, 2, 4, 6, 3, 5, 7, 6, 4, 5, 3], CHORD = { 5: [0, 2, 4], 9: [0, 1, 3] }; // пион звучит мягким аккордом, лаванда перебором
+function sing(plant, place, at = 0, vol = 1) {
+  if (!audio()) return;
+  const [ratio, bright, len, rise, oct] = VOICES[plant], pan = ac.createStereoPanner(), soft = ac.createBiquadFilter(); pan.pan.value = Math.random() * .8 - .4; soft.type = 'lowpass'; soft.frequency.value = 2200; soft.Q.value = .3; pan.connect(soft).connect(out);
+  (CHORD[plant] || [0]).forEach((up, i, all) => {
+    const t = ac.currentTime + at + i * (plant === 9 ? .075 : .012), k = TUNE[place % TUNE.length] + up + 5, f = 220 * 2 ** ([0, 2, 4, 7, 9][k % 5] / 12 + Math.floor(k / 5) - .5 + oct), loud = .24 * vol * (.85 + Math.random() * .3) / all.length ** .6 / (oct > 0 ? 1.7 : 1);
+    const o = ac.createOscillator(), m = ac.createOscillator(), depth = ac.createGain(), g = ac.createGain(); o.frequency.value = f; m.frequency.value = f * ratio; o.detune.value = Math.random() * 8 - 4;
+    depth.gain.setValueAtTime(f * bright * (.8 + Math.random() * .4), t); depth.gain.exponentialRampToValueAtTime(1, t + len * .5);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(loud, t + rise); g.gain.exponentialRampToValueAtTime(.0001, t + rise + len);
+    m.connect(depth).connect(o.frequency); o.connect(g).connect(pan); [o, m].forEach(x => { x.start(t); x.stop(t + rise + len); });
+  });
 }
 function rustle(len, from, to, vol, at = 0, paper) {
   if (!len || !audio()) return;
@@ -652,10 +685,13 @@ function go(s) {
   state = main.dataset.s = s; main.classList.remove('looks'); $('style').setAttribute('aria-pressed', false); $('mail').setAttribute('aria-pressed', false);
   main.classList.toggle('dim', s === 'note');
   document.querySelectorAll('[data-on]').forEach(el => el.classList.toggle('off', !el.dataset.on.split(' ').includes(s)));
-  const back = s === 'note' || s === 'album' || preview || viewing; if (TG?.isVersionAtLeast('6.1')) { TG.BackButton[back ? 'show' : 'hide'](); $('back').hidden = true; } else if (!back) $('back').classList.add('off');
+  const back = s === 'note' || preview || viewing, dock = s === 'build' || s === 'album' || (s === 'gift' && !preview), at = s === 'build' ? 'build' : MAKER ? tab : 'in'; if (TG?.isVersionAtLeast('6.1')) { TG.BackButton[back ? 'show' : 'hide'](); $('back').hidden = true; } else if (!back) $('back').classList.add('off');
   $('undo').classList.toggle('off', s !== 'build' || !stems.length); $('style').classList.toggle('off', s !== 'build' || !stems.length);
   $('phrase').classList.toggle('off', s !== 'letter' && (s !== 'build' || stems.length > 0));
-  note.readOnly = s !== 'note'; count(); $('mail').hidden = !note.value.trim(); $('own').textContent = viewing ? 'К букетам' : preview ? 'Вернуться' : 'Собрать свой букет';
+  main.classList.toggle('docked', dock); $('nav').classList.toggle('off', !dock); document.querySelectorAll('#nav button').forEach(b => b.dataset.to === at ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  $('drop').classList.toggle('off', s !== 'gift' || !viewing); if (viewing) $('sound').classList.add('off');
+  const mine = viewing && tab === 'out', [label, name] = $('who').children; label.textContent = mine ? 'Ты отправил' : 'От кого'; name.textContent = mine ? dated(viewing.at) : $('from').value.trim() || 'Без подписи';
+  note.readOnly = $('from').readOnly = s !== 'note'; $('sign').hidden = s !== 'note' && !$('from').value.trim(); count(); $('mail').hidden = !note.value.trim(); $('own').textContent = preview ? 'Вернуться' : mine ? 'Отправить ещё раз' : 'Собрать в ответ';
   controls.enabled = s === 'build' || s === 'gift'; controls.autoRotate = !calm && controls.enabled;
   if (s !== 'note') { fit(); paint(); }
 }
@@ -710,8 +746,9 @@ function printed() {
   const w = paper.clientWidth, h = paper.clientHeight, c = document.createElement('canvas'), x = c.getContext('2d'), st = getComputedStyle(note), lh = parseFloat(st.lineHeight), rgbs = a => `rgb(${a.map(Math.round).join()})`;
   c.width = w * 2; c.height = h * 2; x.scale(2, 2); x.fillStyle = rgbs(sheetColor()); x.fillRect(0, 0, w, h);
   x.fillStyle = rgbs(inkColor()); x.font = `500 ${st.fontSize} Onest, system-ui, sans-serif`; x.letterSpacing = st.letterSpacing; x.textBaseline = 'middle';
-  let y = 28 + lh / 2 - note.scrollTop; const put = s => { if (y > 20 && y < h - 20) x.fillText(s, 28, y); y += lh; };
+  let y = 28 + lh / 2 - note.scrollTop; const put = s => { if (y > 20 && y < note.clientHeight) x.fillText(s, 28, y); y += lh; };
   for (const para of note.value.split('\n')) { let line = ''; for (const word of para.split(' ')) { const next = line ? line + ' ' + word : word; if (line && x.measureText(next).width > w - 56) { put(line); line = word; } else line = next; } put(line); }
+  if (!$('sign').hidden) { const box = paper.getBoundingClientRect(), f = $('from').getBoundingClientRect(), mid = f.top - box.top + f.height / 2; x.font = `500 18px Onest, system-ui, sans-serif`; x.letterSpacing = '0px'; x.fillText('От кого:', 28, mid); x.fillText($('from').value, f.left - box.left, mid, f.width); }
   const px = x.getImageData(0, 0, c.width, c.height).data;
   return (u, v) => { const o = (Math.min(c.height - 1, v * c.height | 0) * c.width + Math.min(c.width - 1, u * c.width | 0)) * 4; return [px[o] / 255, px[o + 1] / 255, px[o + 2] / 255]; };
 }
@@ -763,25 +800,26 @@ const cloud = TG?.isVersionAtLeast('6.9') ? TG.CloudStorage : null, ask = (fn, .
 async function shelf() {
   const keys = (cloud ? await ask('getKeys') : Object.keys(localStorage)).filter(k => /^(in|out)_\d+$/.test(k));
   const all = cloud ? keys.length ? await ask('getItems', keys) : {} : Object.fromEntries(keys.map(k => [k, localStorage.getItem(k)]));
-  return keys.map(k => ({ kind: k.split('_')[0], at: +k.split('_')[1], code: all[k] })).filter(x => decode(x.code)?.stems.length).sort((a, b) => b.at - a.at);
+  return keys.map(k => ({ key: k, kind: k.split('_')[0], at: +k.split('_')[1], code: all[k] })).filter(x => decode(x.code)?.stems.length).sort((a, b) => b.at - a.at);
 }
 // свой же букет, открытый по ссылке, в «Прислали» не попадает
 async function shelve(kind, c) {
   try { if ((await shelf()).some(x => x.code === c)) return false; const k = `${kind}_${Date.now()}`; cloud ? await ask('setItem', k, c) : localStorage.setItem(k, c); return true; } catch (e) { console.warn('Букет не сохранился', e); return true; }
 }
 let fresh = null, viewing = false, kept = null, tab = 'in', round = 0; // kept: свой недособранный букет, пока смотрим чужие; round: номер отрисовки списка
-const wear = b => { ({ stems, look, text: note.value } = b); };
+const wear = b => { ({ stems, look, text: note.value } = b); $('from').value = b.from; }, worn = () => ({ stems, look, text: note.value, from: $('from').value });
+const dated = at => new Date(at).toLocaleDateString('ru', { day: 'numeric', month: 'long' });
 async function album() {
-  if (!kept) kept = { stems, look, text: note.value };
-  viewing = false; move = shot = null; main.classList.remove('dim'); wear(kept); go('album'); main.classList.toggle('inset', !$('back').hidden); still();
-  const my = ++round, box = $('cards'); box.replaceChildren(); $('tab-in').setAttribute('aria-pressed', tab === 'in'); $('tab-out').setAttribute('aria-pressed', tab === 'out'); $('tab-in').parentElement.classList.toggle('sent', tab === 'out');
+  if (!kept) kept = worn();
+  viewing = false; move = shot = null; main.classList.remove('dim'); wear(kept); go('album'); still();
+  const my = ++round, box = $('cards'); box.replaceChildren(); $('title').textContent = tab === 'in' ? 'Мне прислали' : 'Я отправил';
   const say = t => { const p = document.createElement('p'); p.className = 'empty'; p.textContent = t; box.replaceChildren(p); };
   let items; try { items = (await shelf()).filter(x => x.kind === tab); } catch { return my === round && say('Не получилось загрузить букеты. Проверь интернет и зайди ещё раз'); }
   if (my !== round || state !== 'album') return;
   if (!items.length) return say(tab === 'in' ? 'Здесь появятся букеты, которые тебе пришлют' : 'Здесь появятся букеты, которые ты отправишь');
   const cards = items.map(x => {
-    const b = decode(x.code), day = new Date(x.at).toLocaleDateString('ru', { day: 'numeric', month: 'long' }), el = button('cards', 'card glass', '<canvas width="320" height="320"></canvas><b></b><span></span>', '', () => admire(b));
-    el.children[1].textContent = b.text.split('\n')[0] || 'Без записки'; el.children[2].textContent = day; return [el, b];
+    const b = decode(x.code), line = b.text.split('\n')[0] || 'Без записки', rows = tab === 'in' ? [b.from || 'Без подписи', line, dated(x.at)] : [line, dated(x.at)], el = button('cards', 'card glass', '<canvas width="320" height="320"></canvas><b></b>' + '<span></span>'.repeat(rows.length - 1), '', () => admire(b, x));
+    rows.forEach((t, i) => { el.children[i + 1].textContent = t; }); return [el, b];
   });
   for (const [el, b] of cards) { // рисуем по одному: список листается, пока букеты появляются
     try { await Promise.all(b.stems.map(st => grow(PLANTS[st[0]]))); } catch { continue; }
@@ -790,12 +828,13 @@ async function album() {
     el.firstChild.getContext('2d').drawImage(view, 0, (view.height - view.width) / 2, view.width, view.width, 0, 0, 320, 320); wear(kept);
   }
 }
-async function admire(b) {
-  round++; viewing = true; try { await Promise.all(b.stems.map(st => grow(PLANTS[st[0]]))); } catch { viewing = false; return; }
+async function admire(b, x) {
+  round++; viewing = x; try { await Promise.all(b.stems.map(st => grow(PLANTS[st[0]]))); } catch { viewing = false; return toast('Букет не загрузился. Проверь интернет'); }
   wear(b); go('gift'); still(); const { rec, ...q } = gather(); load(rec, stems.length > 1); shot = q; camera.position.copy(controls.target).add(FRONT); fitDist = 0; frame(q.y1, distOf(q));
 }
 function leave() { round++; wear(kept); kept = null; viewing = false; move = shot = null; main.classList.remove('dim'); go('build'); build(); mark(); }
-function play() { tweens.clear(); $('phrase').innerHTML = '<span>Тебе письмо.</span>Нажми, чтобы открыть'; go('letter'); envelope(); points.rotation.y = Math.PI - .5; idle = performance.now(); }
+const greet = () => { const by = $('from').value.trim(), line = t => { const el = document.createElement('span'); el.textContent = t; return el; }; $('phrase').replaceChildren(line('Тебе письмо.'), ...(by ? [line(`От кого: ${by}`)] : []), 'Нажми, чтобы открыть'); };
+function play() { tweens.clear(); greet(); go('letter'); envelope(); points.rotation.y = Math.PI - .5; idle = performance.now(); }
 const swing = t => { const c = .55, u = 2 * t; return t < .5 ? u * u * ((c + 1) * u - c) / 2 : ((u - 2) ** 2 * ((c + 1) * (u - 2) + c) + 2) / 2; }; // замах, оборот, лёгкий перелёт
 const settle = t => 1 + 2 * (t - 1) ** 3 + (t - 1) ** 2;
 async function unseal() {
@@ -832,11 +871,11 @@ async function bloom() {
   load(rec); U.uWave.value = 2; U.uSpin.value = -1.9; U.uMove.value = 0; paint(); draw(style());
   paper.classList.add('off'); $('next').parentElement.classList.add('off'); 
   await wait(350);
-  const D = calm ? 0 : 3.8; rustle(D * .6, 500, 2600, .35, 0, true); row0.forEach(([, , st], k) => chime(st[0] + 2, D * (.5 + 2 * turn(k)) / 3, .7));
+  const D = calm ? 0 : 3.8; rustle(D * .6, 500, 2600, .35, 0, true); row0.forEach(([, , st], k) => sing(st[0], k, D * (.5 + 2 * turn(k)) / 3, .7));
   tween(3800, e => { U.uSpin.value = -1.9 * (1 - e); }, t => 1 - (1 - t) ** 3); await tween(3800, e => { U.uMove.value = e; }, t => t);
   const old = style(); U.uWave.value = U.uSpin.value = 0;
   if (old !== VARIANTS[look]) { const c = view.cloneNode(); c.removeAttribute('id'); c.getContext('2d').drawImage(view, 0, 0); stage.append(c); c.animate([{ opacity: 1 }, { opacity: 0 }], calm ? 1 : 900).onfinish = () => c.remove(); } // точки букета проявляются знаками выбранного стиля
-  go('gift'); if (TG && !MAKER) fresh.then(isNew => isNew && mayWrite().then(() => tell('/got', got.id)));
+  go('gift'); if (!MAKER) fresh.then(isNew => { if (!isNew) return; toast('Букет сохранён в «Мне прислали»'); if (TG) mayWrite().then(() => tell('/got', got.id)); });
 }
 
 // Снимок одного цветка: для ленты выбора и для марки на конверте.
@@ -861,40 +900,56 @@ const shots = new Map(); // «цвет, растение» → снимок
 function thumbs() {
   PLANTS.forEach((pl, i) => { if (!pl.c) return; const key = tone + ' ' + i; if (!shots.has(key)) shots.set(key, `url(${snap(i, tone).toDataURL()})`); picks[i].style.backgroundImage = shots.get(key); }); if (shot) frame(shot.y1, distOf(shot));
 }
-const picks = MAKER ? PLANTS.map((_, i) => button('reel', 'pick', '', '', () => { stems.push([i, tone]); chime(i); buzz('light'); build(); mark(); $('say').textContent = `Цветов в букете: ${stems.length}`; })) : [];
+const picks = MAKER ? PLANTS.map((_, i) => button('reel', 'pick', '', '', () => { stems.push([i, tone]); sing(i, stems.length - 1); rustle(.3, 900 + Math.random() * 900, 500, .05); buzz('light'); build(); mark(); if (stems.length === MAX_STEMS) toast('Букет полный, больше цветов не поместится'); $('count').textContent = `Цветов в букете: ${stems.length}`; })) : [];
 const swatches = MAKER ? TONES.map((tn, i) => { const b = button('tones', 'tone', '', `Цвет: ${tn.name}`, () => { tone = i; thumbs(); mark(); }); b.style.setProperty('--c', `rgb(${tn.petal.join(' ')})`); return b; }) : [];
 const looks = MAKER ? VARIANTS.map((v, i) => button('looks', 'look', `<b aria-hidden="true">${v.sign}</b>${v.name}`, '', () => { look = i; chime(i, 0, .35); mark(); save(); })) : [];
 const speaker = () => { $('sound').firstChild.textContent = muted ? 'volume_off' : 'volume_up'; $('sound').setAttribute('aria-label', muted ? 'Включить звук' : 'Выключить звук'); };
 $('sound').onclick = () => { muted = !muted; localStorage.setItem('muted', +muted); hush(); speaker(); chime(2); };
 speaker();
 
-$('undo').onclick = () => { chime(stems.pop()[0] - 5, 0, .5); if (!stems.length) { main.classList.remove('looks'); $('style').setAttribute('aria-pressed', false); } build(); mark(); };
+$('undo').onclick = () => { sing(stems.pop()[0], stems.length, 0, .4); if (!stems.length) { main.classList.remove('looks'); $('style').setAttribute('aria-pressed', false); } build(); mark(); };
 $('style').onclick = $('keep').onclick = () => { const on = main.classList.toggle('looks'); $('style').setAttribute('aria-pressed', on); if (!on) $('style').focus({ preventScroll: true }); else looks[look].scrollIntoView({ inline: 'center', block: 'nearest' }); };
-const count = () => { const n = note.value.length; note.classList.toggle('long', n > 110 || note.value.split('\n').length > 7); $('left').textContent = !note.readOnly && n > 230 ? Math.max(0, 280 - n) : ''; };
+const count = () => { const n = note.value.length, room = Math.max(0, Math.min(280 - n, NOTE_BYTES - pack(whole()).length)); note.classList.toggle('long', n > 110 || note.value.split('\n').length > 7); $('left').textContent = !note.readOnly && room < 50 ? room : ''; };
 const save = () => { if (MAKER) localStorage.setItem('draft', encode()); }; // телеграм легко смахнуть вместе с букетом
-note.oninput = () => { while (pack(note.value).length > NOTE_BYTES) note.value = [...note.value].slice(0, -1).join(''); count(); save(); };
+const toast = t => { const el = $('say'); el.textContent = t; el.classList.remove('off'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.add('off'), 2800); };
+$('from').oninput = () => { localStorage.setItem('from', $('from').value); note.oninput(); };
+note.oninput = () => { while (pack(whole()).length > NOTE_BYTES) note.value = [...note.value].slice(0, -1).join(''); count(); save(); };
 $('write').onclick = () => { go('note'); note.focus({ preventScroll: true }); };
 $('back').onclick = () => {
-  if (state === 'album') return leave();
   if (viewing) return album();
   if (state === 'note') return go('build');
   hush(); tweens.clear(); idle = preview = false; shot = null; go('build'); build(); go('note');
 };
 if (TG?.isVersionAtLeast('6.1')) TG.BackButton.onClick(() => $('back').click());
-$('own').onclick = e => { if (preview || viewing) { e.preventDefault(); $('back').click(); } }; // в предпросмотре ссылка увела бы со страницы, и букет пропал бы
-$('mine').onclick = album; $('tab-in').onclick = () => { tab = 'in'; album(); }; $('tab-out').onclick = () => { tab = 'out'; album(); };
+$('own').onclick = e => { if (!preview && !viewing) return; e.preventDefault(); if (preview) $('back').click(); else if (tab === 'out') share(linkTo(viewing.code)); else leave(); }; // в предпросмотре ссылка увела бы со страницы, и букет пропал бы
+document.querySelectorAll('#nav button').forEach(b => { b.onclick = () => {
+  const to = b.dataset.to; if (!MAKER) { location.href = to === 'build' ? '?new' : `?mine=${to}`; return; } // страница получателя собрана без мастерской
+  if (to !== 'build') { tab = to; album(); } else if (state !== 'build') leave();
+}; });
+$('drop').onclick = async () => {
+  const q = 'Удалить букет? Вернуть его не получится', yes = TG?.isVersionAtLeast('6.2') ? await new Promise(ok => TG.showConfirm(q, ok)) : confirm(q); if (!yes || !viewing) return;
+  try { cloud ? await ask('removeItem', viewing.key) : localStorage.removeItem(viewing.key); album(); } catch { toast('Не получилось удалить. Попробуй ещё раз'); }
+};
 $('try').onclick = () => { preview = true; play(); };
 $('open').onclick = unseal; $('next').onclick = bloom;
 $('mail').onclick = () => { const on = main.classList.toggle('dim'); paper.classList.toggle('off', !on); $('mail').setAttribute('aria-pressed', on); controls.autoRotate = !calm && !on; };
 // Записка едет в самой ссылке и на наш сервер не попадает; прочитает её любой, у кого есть ссылка.
 let sent = {}; // тот же букет, отправленный второй раз, идёт под тем же номером
 const number = async () => { const body = encode(); if (TG && sent.body !== body) { await mayWrite(); sent = { body, id: (await tell('/sent')).id }; if (!sent.id) sent.body = ''; } return sent.id; };
+const linkTo = c => `https://t.me/${BOT}?startapp=${c}`;
+async function share(url) { // true: ссылка ушла в выбор чата или в буфер
+  if (TG) { TG.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent('Тебе букет и записка. Нажми, чтобы открыть')}`); return true; }
+  if (navigator.share && matchMedia('(pointer: coarse)').matches) { try { await navigator.share({ url }); return true; } catch (e) { if (e.name === 'AbortError') return false; } }
+  try { await navigator.clipboard.writeText(url); toast('Ссылка скопирована'); } catch { prompt('Скопируй ссылку', url); } // без доступа к буферу показываем ссылку текстом
+  return true;
+}
 $('send').onclick = async () => {
-  const c = encode(await number()), url = `https://t.me/${BOT}?startapp=${c}`, b = $('send'); shelve('out', c);
-  if (TG) { return TG.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent('Тебе букет и записка. Нажми, чтобы открыть')}`); }
-  if (navigator.share && matchMedia('(pointer: coarse)').matches) { try { return await navigator.share({ url }); } catch (e) { if (e.name === 'AbortError') return; } }
-  try { await navigator.clipboard.writeText(url); b.textContent = $('say').textContent = 'Ссылка скопирована'; setTimeout(() => { b.textContent = 'Отправить'; }, 2500); }
-  catch { prompt('Скопируй ссылку', url); } // без доступа к буферу показываем ссылку текстом
+  const b = $('send'); b.disabled = true;
+  try {
+    const c = encode(await number()); if (!await share(linkTo(c))) return;
+    await shelve('out', c); if (state !== 'note' || !(await shelf()).some(x => x.code === c)) return; // не сохранился: оставляем черновик
+    stems = []; note.value = ''; sent = {}; tab = 'out'; save(); album();
+  } catch (e) { console.warn(e); } finally { b.disabled = false; }
 };
 addEventListener('hashchange', () => { if (!TG) location.reload(); });
 
@@ -903,11 +958,12 @@ const offline = () => { $('phrase').innerHTML = '<span>Цветы не загр�
 const first = MAKER ? [0, 1, 2, 3, ...(draft?.stems || []).map(st => st[0])] : got.stems.map(st => st[0]);
 try { await Promise.all([...new Set(first)].map(i => grow(PLANTS[i]))); } catch (e) { offline(); throw e; }
 if (MAKER) {
+  $('from').value = localStorage.getItem('from') ?? TG?.initDataUnsafe.user?.first_name.slice(0, 20) ?? '';
   if (draft) { stems = draft.stems; look = draft.look; note.value = draft.text; }
   go('build'); thumbs(); build(); mark();
   const mine = new URLSearchParams(location.search).get('mine'); if (mine) { tab = mine === 'out' ? 'out' : 'in'; album(); } // сюда ведут кнопки из сообщений бота
   (async () => { for (const pl of PLANTS) if (!pl.c) { await grow(pl); while (state !== 'build' || move) await new Promise(ok => setTimeout(ok, 300)); thumbs(); mark(); } })().catch(() => {}); // остальные цветы догружаются, пока человек собирает букет; снимок для ленты не должен попасть в чужую сцену
-} else { ({ stems, look, text: note.value } = got); play(); }
+} else { wear(got); play(); }
 new ResizeObserver(() => { fit(); paint(); if (state === 'letter' && idle) envelope(); else if (shot && !move) frame(shot.y1, distOf(shot)); }).observe(stage);
 
 renderer.setAnimationLoop(() => {
