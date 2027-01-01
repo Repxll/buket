@@ -89,6 +89,8 @@
   #paper.off #note[readonly] { opacity: 0; transition: none; }
   #sign { flex: none; display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 28px 8px; font-size: 18px; transition: opacity .8s .2s; }
   #sign span { opacity: .7; }
+  #face { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; font-size: 15px; font-weight: 500; line-height: 1; color: var(--paper); background: var(--ink) center / cover; }
+  #face:empty:not([style*="url"]) { display: none; }
   #from { flex: 1; min-width: 0; height: 44px; padding: 0; border: 0; outline: 0; background: none; color: inherit; font: inherit; caret-color: var(--ink); text-overflow: ellipsis; }
   #from::placeholder { color: inherit; opacity: .6; }
   #paper.off #from[readonly] { opacity: 0; }
@@ -119,7 +121,7 @@
   <button id="open" class="off" data-on="letter" aria-label="Открыть письмо"></button>
   <div id="paper" class="off" data-on="note read">
     <textarea id="note" maxlength="280" placeholder="Напиши пару слов" aria-label="Записка к букету"></textarea>
-    <label id="sign"><span>От кого:</span><input id="from" maxlength="20" placeholder="Твоё имя" autocomplete="off"></label>
+    <label id="sign"><span>От кого:</span><b id="face" aria-hidden="true"></b><input id="from" maxlength="20" placeholder="Твоё имя" autocomplete="off"></label>
     <span id="left"></span>
   </div>
   <section id="album" class="off" data-on="album" aria-labelledby="title">
@@ -697,7 +699,7 @@ function go(s) {
   $('tabs').classList.toggle('out', tab === 'out'); document.querySelectorAll('#tabs button').forEach(b => b.dataset.to === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   $('drop').classList.toggle('off', s !== 'gift' || !viewing);
   const mine = viewing && tab === 'out', [label, name] = $('who').children; label.textContent = mine ? 'Ты отправил' : 'От кого'; name.textContent = mine ? dated(viewing.at) : $('from').value.trim(); $('who').hidden = !name.textContent;
-  note.readOnly = $('from').readOnly = s !== 'note'; $('sign').hidden = s !== 'note' && !$('from').value.trim(); count(); $('mail').hidden = !note.value.trim(); $('own').textContent = preview ? 'Вернуться' : mine ? 'Отправить ещё раз' : 'Собрать в ответ';
+  note.readOnly = $('from').readOnly = s !== 'note'; $('sign').hidden = s !== 'note' && !$('from').value.trim(); portrait(); count(); $('mail').hidden = !note.value.trim(); $('own').textContent = preview ? 'Вернуться' : mine ? 'Отправить ещё раз' : 'Собрать в ответ';
   controls.enabled = s === 'build' || s === 'gift'; controls.autoRotate = !calm && controls.enabled;
   if (s !== 'note') { fit(); paint(); }
 }
@@ -754,7 +756,7 @@ function printed() {
   x.fillStyle = rgbs(inkColor()); x.font = `500 ${st.fontSize} Onest, system-ui, sans-serif`; x.letterSpacing = st.letterSpacing; x.textBaseline = 'middle';
   let y = 28 + lh / 2 - note.scrollTop; const put = s => { if (y > 20 && y < note.clientHeight) x.fillText(s, 28, y); y += lh; };
   for (const para of note.value.split('\n')) { let line = ''; for (const word of para.split(' ')) { const next = line ? line + ' ' + word : word; if (line && x.measureText(next).width > w - 56) { put(line); line = word; } else line = next; } put(line); }
-  if (!$('sign').hidden) { const box = paper.getBoundingClientRect(), f = $('from').getBoundingClientRect(), mid = f.top - box.top + f.height / 2; x.font = `500 18px Onest, system-ui, sans-serif`; x.letterSpacing = '0px'; x.fillText('От кого:', 28, mid); x.fillText($('from').value, f.left - box.left, mid, f.width); }
+  if (!$('sign').hidden) { const box = paper.getBoundingClientRect(), f = $('from').getBoundingClientRect(), mid = f.top - box.top + f.height / 2; x.font = `500 18px Onest, system-ui, sans-serif`; x.letterSpacing = '0px'; x.fillText('От кого:', 28, mid); const a = $('face').getBoundingClientRect(), ax = a.left - box.left; if (a.width) { x.save(); x.beginPath(); x.arc(ax + 16, mid, 16, 0, 7); x.fill(); x.clip(); if (face.clean) x.drawImage(face.img, ax, mid - 16, 32, 32); x.restore(); } x.fillText($('from').value, f.left - box.left, mid, f.width); }
   const px = x.getImageData(0, 0, c.width, c.height).data;
   return (u, v) => { const o = (Math.min(c.height - 1, v * c.height | 0) * c.width + Math.min(c.width - 1, u * c.width | 0)) * 4; return [px[o] / 255, px[o + 1] / 255, px[o + 2] / 255]; };
 }
@@ -839,6 +841,17 @@ async function admire(b, x) {
   wear(b); go('gift'); still(); const { rec, ...q } = gather(); load(rec, stems.length > 1); shot = q; camera.position.copy(controls.target).add(FRONT); fitDist = 0; frame(q.y1, distOf(q));
 }
 function leave() { round++; wear(kept); kept = null; viewing = false; move = shot = null; main.classList.remove('dim'); go('build'); build(); mark(); }
+// Кружок отправителя: фото из Telegram, а пока его нет или оно скрыто, первая буква имени.
+let face = { src: '' };
+function portrait() {
+  const el = $('face'), id = viewing && tab === 'in' ? decode(viewing.code).id : MAKER ? '' : got.id, src = id ? /^_+$/.test(id) ? '' : `${API}/face?id=${id}` : TG?.initDataUnsafe.user?.photo_url || '';
+  const show = () => { el.textContent = face.img ? '' : [...$('from').value.trim()][0]?.toUpperCase() || ''; el.style.backgroundImage = face.img ? `url("${face.src}")` : ''; };
+  if (src !== face.src) {
+    const mine = face = { src }, load = clean => { const img = new Image(); if (clean) img.crossOrigin = 'anonymous'; img.onload = () => { if (face === mine) { Object.assign(mine, { img, clean }); show(); } }; img.onerror = () => clean && load(false); img.src = src; };
+    if (src) load(true); // без разрешения чужого сервера фото можно показать, но нельзя перерисовать на холст в printed
+  }
+  show();
+}
 const greet = () => { const by = $('from').value.trim(), line = t => { const el = document.createElement('span'); el.textContent = t; return el; }; $('phrase').replaceChildren(line('Тебе письмо.'), ...(by ? [line(`От кого: ${by}`)] : []), 'Нажми, чтобы открыть'); };
 function play() { tweens.clear(); greet(); go('letter'); envelope(); points.rotation.y = Math.PI - .5; idle = performance.now(); }
 const swing = t => { const c = .55, u = 2 * t; return t < .5 ? u * u * ((c + 1) * u - c) / 2 : ((u - 2) ** 2 * ((c + 1) * (u - 2) + c) + 2) / 2; }; // замах, оборот, лёгкий перелёт
@@ -918,7 +931,7 @@ $('style').onclick = $('keep').onclick = () => { const on = main.classList.toggl
 const count = () => { const n = note.value.length, room = Math.max(0, Math.min(280 - n, NOTE_BYTES - pack(whole()).length)); note.classList.toggle('long', n > 110 || note.value.split('\n').length > 7); $('left').textContent = !note.readOnly && room < 50 ? room : ''; };
 const save = () => { if (MAKER) localStorage.setItem('draft', encode()); }; // телеграм легко смахнуть вместе с букетом
 const toast = t => { const el = $('say'); el.textContent = t; el.classList.remove('off'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.add('off'), 2800); };
-$('from').oninput = () => { localStorage.setItem('from', $('from').value); note.oninput(); };
+$('from').oninput = () => { localStorage.setItem('from', $('from').value); portrait(); note.oninput(); };
 note.oninput = () => { while (pack(whole()).length > NOTE_BYTES) note.value = [...note.value].slice(0, -1).join(''); count(); save(); };
 $('write').onclick = () => { go('note'); note.focus({ preventScroll: true }); };
 $('back').onclick = () => {
